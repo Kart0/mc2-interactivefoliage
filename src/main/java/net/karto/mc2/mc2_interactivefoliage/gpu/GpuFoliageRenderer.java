@@ -939,6 +939,27 @@ public final class GpuFoliageRenderer {
 	/** The same, for the leaves drawn solid; see {@link Section#opaqueVertexCount}. */
 	private static int[] opaqueDraws = new int[64 * 3];
 	private static int opaqueDrawsSize;
+	/**
+	 * The same, for the cut out part of the sections holding a plant that gives off light, while {@link #splitGlow}
+	 * asks for them apart; see {@link #GLOW_PASS_LABEL}.
+	 */
+	private static int[] glowDraws = new int[16 * 3];
+	private static int glowDrawsSize;
+	/** Whether this frame's draws keep the sections that give off light apart; see {@link #GLOW_PASS_LABEL}. */
+	private static boolean splitGlow;
+	/** Whether the draws last collected were split so, even if no section gave off light. */
+	private static boolean collectedSplit;
+
+	/**
+	 * An upcoming bloom mod (mod id mc2_ubloom, untitled yet) gives off a glow around what gives off light, and copies
+	 * every draw another mod makes with the block atlas onto its emission buffer: with the foliage, every blade of grass
+	 * near the player, for the odd plant that glows. With Bloom installed, the sections holding a plant that gives off light (a firefly bush) are drawn in a
+	 * render pass of their own, under this label, and the rest under {@link #PLAIN_PASS_LABEL}: Bloom copies no pass whose
+	 * label ends in ", not glowing". Drawn the same either way; without Bloom nothing is split.
+	 */
+	public static final String GLOW_PASS_LABEL = "MC2 foliage, glowing";
+	public static final String PLAIN_PASS_LABEL = "MC2 foliage, not glowing";
+	private static final boolean BLOOM = ModTemplate.xplat().isModLoaded("mc2_ubloom");
 	/** Regions with at least one draw this frame, in the order their draws were queued. */
 	private static final List<Region> DRAWN = new ArrayList<>();
 
@@ -964,6 +985,8 @@ public final class GpuFoliageRenderer {
 		boolean sheltered;
 		/** Which list of foliage it was meshed with; see GpuFoliageSplit.AWAITING_GROUP. */
 		int listGeneration;
+		/** Whether it holds a plant that gives off light; see {@link #GLOW_PASS_LABEL}. */
+		boolean glows;
 
 		/** The animated textures its blocks are drawn with, for Sodium, which has to be told; null where there are none. */
 		net.minecraft.client.renderer.texture.TextureAtlasSprite[] animatedSprites;
@@ -2290,7 +2313,13 @@ public final class GpuFoliageRenderer {
 				DIRTY_REGIONS.remove(entry.getValue());
 			}
 		}
+		//? >=1.21.11 && <26.3 {
+		/*// Drawn in a render pass of the mod's own: the glowing sections can have one of their own; see GLOW_PASS_LABEL.
+		// Under a shader pack Bloom stays out of the way.
+		splitGlow = BLOOM && !meshedForShaderPack;
+		*///?}
 		boolean anything = collectDraws(frustum, SodiumBridge.renderer());
+		splitGlow = false;
 
 		//? >=1.21.11 {
 		if (anything) {
@@ -2574,6 +2603,8 @@ public final class GpuFoliageRenderer {
 		drawn.clear();
 		drawsSize = 0;
 		opaqueDrawsSize = 0;
+		glowDrawsSize = 0;
+		collectedSplit = splitGlow;
 		for (Region region : REGIONS.values()) {
 			if (region.subLevel != subLevel) {
 				continue;
@@ -2597,10 +2628,14 @@ public final class GpuFoliageRenderer {
 			int regionIndex = drawn.size();
 			int drawsBefore = drawsSize;
 			int opaqueDrawsBefore = opaqueDrawsSize;
+			int glowDrawsBefore = glowDrawsSize;
 			int runStart = -1;
 			int runEnd = -1;
 			int opaqueStart = -1;
 			int opaqueEnd = -1;
+			// The cut out part of sections that give off light, a run of its own while splitGlow asks for it.
+			int glowStart = -1;
+			int glowEnd = -1;
 			for (int i = 0; i < region.occupiedCount; i++) {
 				int slot = region.occupied[i];
 				// Drawn as uploaded: a section rebuilt since is not in the buffer yet.
@@ -2614,15 +2649,35 @@ public final class GpuFoliageRenderer {
 						addOpaqueDraw(regionIndex, opaqueStart, opaqueEnd - opaqueStart);
 						opaqueStart = -1;
 					}
+					if (glowStart >= 0) {
+						addGlowDraw(regionIndex, glowStart, glowEnd - glowStart);
+						glowStart = -1;
+					}
 					continue;
 				}
 				if (section.animatedSprites != null) {
 					SodiumBridge.markActive(section.animatedSprites);
 				}
-				if (runStart < 0) {
-					runStart = region.firstVertex[slot];
+				if (splitGlow && section.glows) {
+					// The plain run stops here and goes on after it; the glowing one takes this section's cut out part.
+					if (runStart >= 0) {
+						addDraw(regionIndex, runStart, runEnd - runStart);
+						runStart = -1;
+					}
+					if (glowStart < 0) {
+						glowStart = region.firstVertex[slot];
+					}
+					glowEnd = region.firstVertex[slot] + section.cutoutVertexCount();
+				} else {
+					if (glowStart >= 0) {
+						addGlowDraw(regionIndex, glowStart, glowEnd - glowStart);
+						glowStart = -1;
+					}
+					if (runStart < 0) {
+						runStart = region.firstVertex[slot];
+					}
+					runEnd = region.firstVertex[slot] + section.cutoutVertexCount();
 				}
-				runEnd = region.firstVertex[slot] + section.cutoutVertexCount();
 				if (opaqueStart < 0) {
 					opaqueStart = region.firstOpaqueVertex[slot];
 				}
@@ -2634,7 +2689,10 @@ public final class GpuFoliageRenderer {
 			if (opaqueStart >= 0) {
 				addOpaqueDraw(regionIndex, opaqueStart, opaqueEnd - opaqueStart);
 			}
-			if (drawsSize > drawsBefore || opaqueDrawsSize > opaqueDrawsBefore) {
+			if (glowStart >= 0) {
+				addGlowDraw(regionIndex, glowStart, glowEnd - glowStart);
+			}
+			if (drawsSize > drawsBefore || opaqueDrawsSize > opaqueDrawsBefore || glowDrawsSize > glowDrawsBefore) {
 				drawn.add(region);
 			}
 		}
@@ -3142,6 +3200,9 @@ public final class GpuFoliageRenderer {
 		for (int i = 2; i < opaqueDrawsSize; i += 3) {
 			longestDraw = Math.max(longestDraw, opaqueDraws[i]);
 		}
+		for (int i = 2; i < glowDrawsSize; i += 3) {
+			longestDraw = Math.max(longestDraw, glowDraws[i]);
+		}
 		// Asked for before the pass opens, as it may be compiled on the way.
 		RenderPipeline opaquePipeline = opaqueDrawsSize > 0 ? opaqueOf(pipeline) : pipeline;
 		//? >=26.2 {
@@ -3182,88 +3243,98 @@ public final class GpuFoliageRenderer {
 		GpuTextureView depth = shadowDepth != null ? shadowDepth : target.getDepthTextureView();
 
 		Runnable draw = () -> {
-		try (RenderPass pass = RenderSystem.getDevice()
-				.createCommandEncoder()
-				.createRenderPass(
-						() -> shadowPass ? "MC2 foliage shadow" : "MC2 foliage",
-						color,
-						//? >=26.2 {
-						Optional.empty(),
-						//?} else {
-						/^OptionalInt.empty(),
-						^///?}
-						depth,
-						OptionalDouble.empty())) {
-			// The solid leaves first, as vanilla draws its solid terrain before its cut out terrain, then the rest; each
-			// with everything bound again for its pipeline.
-			for (int kind = 0; kind < 2; kind++) {
-				int[] list = kind == 0 ? opaqueDraws : draws;
-				int listSize = kind == 0 ? opaqueDrawsSize : drawsSize;
-				if (listSize == 0) {
-					continue;
-				}
-				pass.setPipeline(kind == 0 ? opaquePipeline : pipeline);
-				//? iris {
-				if (meshedForShaderPack) {
-					// Marked for the pack as the chunk mesh's own layers are: solid terrain, then cutout terrain.
-					IrisCompat.setTerrainPhase(kind == 0);
-				}
-				//?}
-				RenderSystem.bindDefaultUniforms(pass);
-				if (projection != null) {
-					pass.setUniform("Projection", projection);
-				}
-				// The chunk shaders pick mip levels themselves, so they sample the atlas the way the chunk mesh does: smoothly,
-				// between mip levels. The mod's own shader reads it as the atlas is set to be read.
-				boolean sodiumShaders = pipeline == SODIUM_PIPELINE;
-				pass.bindTexture(sodiumShaders ? SodiumFoliageShader.BLOCK_TEXTURE : "Sampler0", atlas.getTextureView(),
-						sodiumShaders || terrainShaders
-								? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true) : atlas.getSampler());
-				pass.bindTexture(sodiumShaders ? SodiumFoliageShader.LIGHT_TEXTURE
-								: berylLit ? BerylBridge.lightTexture() : "Sampler2",
-						//? >=26.1.2 {
-						minecraft.gameRenderer.lightmap(),
-						//?} else {
-						/^minecraft.gameRenderer.lightTexture().getTextureView(),
-						^///?}
-						RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-				//? <26.1.2 {
-				/^if (sodiumShaders) {
-					pass.setUniform(SodiumFoliageShader.CHUNK_DATA, sodiumChunkData());
-				}
-				^///?}
-				pass.setIndexBuffer(indexBuffer, indices.type());
-				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
-				pass.setUniform(GpuFoliageInteraction.UNIFORM, interaction);
-				if (berylLit) {
-					pass.setUniform(BerylBridge.sway(), settings);
-					pass.setUniform(BerylBridge.interaction(), interaction);
-					pass.setUniform(BerylBridge.globals(), RenderSystem.getGlobalSettingsUniform());
-				}
-
-				int boundRegion = -1;
-				for (int i = 0; i < listSize; i += 3) {
-					int regionIndex = list[i];
-					if (regionIndex != boundRegion) {
-						Region region = drawn.get(regionIndex);
-						pass.setUniform(regionUniform, offsets[regionIndex]);
-						if (berylLit) {
-							pass.setUniform(BerylBridge.REGION, offsets[regionIndex]);
-						}
-						//? >=26.2 {
-						pass.setVertexBuffer(0, region.vertices.slice());
-						//?} else {
-						/^pass.setVertexBuffer(0, region.vertices);
-						^///?}
-						boundRegion = regionIndex;
+		// With Bloom, the sections giving off light go in a second pass of their own; see GLOW_PASS_LABEL.
+		boolean split = collectedSplit;
+		for (int passNumber = 0; passNumber < 2; passNumber++) {
+			boolean glowPass = passNumber == 1;
+			if (glowPass && glowDrawsSize == 0) {
+				break;
+			}
+			String label = shadowPass ? "MC2 foliage shadow"
+					: glowPass ? GLOW_PASS_LABEL : split ? PLAIN_PASS_LABEL : "MC2 foliage";
+			try (RenderPass pass = RenderSystem.getDevice()
+					.createCommandEncoder()
+					.createRenderPass(
+							() -> label,
+							color,
+							//? >=26.2 {
+							Optional.empty(),
+							//?} else {
+							/^OptionalInt.empty(),
+							^///?}
+							depth,
+							OptionalDouble.empty())) {
+				// The solid leaves first, as vanilla draws its solid terrain before its cut out terrain, then the rest; each
+				// with everything bound again for its pipeline. The glowing sections' pass holds their cut out part alone.
+				for (int kind = glowPass ? 2 : 0; kind < (glowPass ? 3 : 2); kind++) {
+					int[] list = kind == 0 ? opaqueDraws : kind == 1 ? draws : glowDraws;
+					int listSize = kind == 0 ? opaqueDrawsSize : kind == 1 ? drawsSize : glowDrawsSize;
+					if (listSize == 0) {
+						continue;
 					}
-					// The sequential index buffer counts from zero, and the base vertex moves it to where
-					// this run of sections starts in the region's buffers.
-					//? >=26.2 {
-					pass.drawIndexed(indexCountFor(list[i + 2]), 1, 0, list[i + 1], 0);
-					//?} else {
-					/^pass.drawIndexed(list[i + 1], 0, indexCountFor(list[i + 2]), 1);
+					pass.setPipeline(kind == 0 ? opaquePipeline : pipeline);
+					//? iris {
+					if (meshedForShaderPack) {
+						// Marked for the pack as the chunk mesh's own layers are: solid terrain, then cutout terrain.
+						IrisCompat.setTerrainPhase(kind == 0);
+					}
+					//?}
+					RenderSystem.bindDefaultUniforms(pass);
+					if (projection != null) {
+						pass.setUniform("Projection", projection);
+					}
+					// The chunk shaders pick mip levels themselves, so they sample the atlas the way the chunk mesh does: smoothly,
+					// between mip levels. The mod's own shader reads it as the atlas is set to be read.
+					boolean sodiumShaders = pipeline == SODIUM_PIPELINE;
+					pass.bindTexture(sodiumShaders ? SodiumFoliageShader.BLOCK_TEXTURE : "Sampler0", atlas.getTextureView(),
+							sodiumShaders || terrainShaders
+									? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true) : atlas.getSampler());
+					pass.bindTexture(sodiumShaders ? SodiumFoliageShader.LIGHT_TEXTURE
+									: berylLit ? BerylBridge.lightTexture() : "Sampler2",
+							//? >=26.1.2 {
+							minecraft.gameRenderer.lightmap(),
+							//?} else {
+							/^minecraft.gameRenderer.lightTexture().getTextureView(),
+							^///?}
+							RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+					//? <26.1.2 {
+					/^if (sodiumShaders) {
+						pass.setUniform(SodiumFoliageShader.CHUNK_DATA, sodiumChunkData());
+					}
 					^///?}
+					pass.setIndexBuffer(indexBuffer, indices.type());
+					pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
+					pass.setUniform(GpuFoliageInteraction.UNIFORM, interaction);
+					if (berylLit) {
+						pass.setUniform(BerylBridge.sway(), settings);
+						pass.setUniform(BerylBridge.interaction(), interaction);
+						pass.setUniform(BerylBridge.globals(), RenderSystem.getGlobalSettingsUniform());
+					}
+
+					int boundRegion = -1;
+					for (int i = 0; i < listSize; i += 3) {
+						int regionIndex = list[i];
+						if (regionIndex != boundRegion) {
+							Region region = drawn.get(regionIndex);
+							pass.setUniform(regionUniform, offsets[regionIndex]);
+							if (berylLit) {
+								pass.setUniform(BerylBridge.REGION, offsets[regionIndex]);
+							}
+							//? >=26.2 {
+							pass.setVertexBuffer(0, region.vertices.slice());
+							//?} else {
+							/^pass.setVertexBuffer(0, region.vertices);
+							^///?}
+							boundRegion = regionIndex;
+						}
+						// The sequential index buffer counts from zero, and the base vertex moves it to where
+						// this run of sections starts in the region's buffers.
+						//? >=26.2 {
+						pass.drawIndexed(indexCountFor(list[i + 2]), 1, 0, list[i + 1], 0);
+						//?} else {
+						/^pass.drawIndexed(list[i + 1], 0, indexCountFor(list[i + 2]), 1);
+						^///?}
+					}
 				}
 			}
 		}
@@ -4412,6 +4483,53 @@ public final class GpuFoliageRenderer {
 		}
 	}
 
+	/**
+	 * Whether a block glows as Bloom sees it: by its light level, or, asked of Bloom, by a texture a resource pack marks
+	 * as glowing (_e) or a model's light_emission. Bloom answers through Fabric's object share, so neither mod needs the
+	 * other; see {@link #GLOW_PASS_LABEL}.
+	 */
+	private static boolean givesOffLight(BlockState state) {
+		if (state.getLightEmission() > 0) {
+			return true;
+		}
+		//? fabric {
+		if (!BLOOM) {
+			return false;
+		}
+		if (!bloomAsked) {
+			bloomAsked = true;
+			Object shared = net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare().get(BLOOM_GLOWING_BLOCK);
+			if (shared instanceof java.util.function.Predicate<?> predicate) {
+				@SuppressWarnings("unchecked")
+				java.util.function.Predicate<BlockState> glowing = (java.util.function.Predicate<BlockState>) predicate;
+				bloomGlowing = glowing;
+			}
+		}
+		return bloomGlowing != null && bloomGlowing.test(state);
+		//?} else {
+		/*return false;
+		*///?}
+	}
+
+	/** The key Bloom shares its "does this block glow" answer under. */
+	private static final String BLOOM_GLOWING_BLOCK = "mc2_ubloom:glowing_block";
+	private static boolean bloomAsked;
+	private static java.util.function.Predicate<BlockState> bloomGlowing;
+
+	private static void addGlowDraw(int regionIndex, int firstVertex, int vertexCount) {
+		while (vertexCount > 0) {
+			int piece = Math.min(vertexCount, MOST_VERTICES_A_DRAW);
+			if (glowDrawsSize + 3 > glowDraws.length) {
+				glowDraws = Arrays.copyOf(glowDraws, glowDraws.length * 2);
+			}
+			glowDraws[glowDrawsSize++] = regionIndex;
+			glowDraws[glowDrawsSize++] = firstVertex;
+			glowDraws[glowDrawsSize++] = piece;
+			firstVertex += piece;
+			vertexCount -= piece;
+		}
+	}
+
 	private static int indexCountFor(int vertexCount) {
 		return vertexCount / 4 * 6;
 	}
@@ -5183,6 +5301,7 @@ public final class GpuFoliageRenderer {
 		// the culling renderer as the chunk mesh's are, since LeavesBlock hides them while its leaves are not cut out.
 		boolean opaqueLeaves = WavingWhitelist.opaqueLeaves();
 		int cutoutVertices = 0;
+		boolean glows = false;
 		for (int walk = 0; walk < 2; walk++) {
 			if (walk == 1) {
 				cutoutVertices = weightScratch.position() / WEIGHT_BYTES;
@@ -5214,6 +5333,7 @@ public final class GpuFoliageRenderer {
 						if (opaqueLeaves && (state.getBlock() instanceof LeavesBlock) != (walk == 1)) {
 							continue;
 						}
+						glows = glows || givesOffLight(state);
 						pos.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
 						long anchorStart = MEASURE_TO_LOG ? System.nanoTime() : 0L;
 						anchor.prepare(state, pos, level);
@@ -5382,6 +5502,7 @@ public final class GpuFoliageRenderer {
 					: SECTION_SPRITES.toArray(new net.minecraft.client.renderer.texture.TextureAtlasSprite[0]);
 			section.sheltered = shelter != null;
 			section.listGeneration = GpuFoliageSplit.listGeneration();
+			section.glows = glows;
 			putSection(key, section);
 		//? >=1.21.1 {
 		}

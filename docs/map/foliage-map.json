@@ -145,7 +145,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5498,
+     "lines": 5619,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -170,7 +170,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5498,
+     "lines": 5619,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -190,12 +190,13 @@
    "summary": "1.21.11 to 26.2: RenderPipelines, compiled by the game, drawn in a render pass the mod opens itself right after the opaque terrain.",
    "details": [
     "draw(LevelRenderState) from the loader's opaque-terrain event; submitDraws writes the region transforms and draws.",
-    "From 26.2 depth is reversed, and uniforms are bind group layouts."
+    "From 26.2 depth is reversed, and uniforms are bind group layouts.",
+    "Untitled bloom mod (mod id mc2_ubloom, Fabric 1.21.11 for now): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_ubloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips. Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. Tested 2026-10-22."
    ],
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5498,
+     "lines": 5619,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -230,7 +231,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5498,
+     "lines": 5619,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -256,7 +257,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5498,
+     "lines": 5619,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -2831,7 +2832,7 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5498,
+   "lines": 5619,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {

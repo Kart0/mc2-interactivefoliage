@@ -78,6 +78,7 @@ Meshes the foliage near the player on its own and draws it with the sway on the 
 - **Own render pass** (>=1.21.11 <26.3): 1.21.11 to 26.2: RenderPipelines, compiled by the game, drawn in a render pass the mod opens itself right after the opaque terrain.
   - draw(LevelRenderState) from the loader's opaque-terrain event; submitDraws writes the region transforms and draws.
   - From 26.2 depth is reversed, and uniforms are bind group layouts.
+  - Untitled bloom mod (mod id mc2_ubloom, Fabric 1.21.11 for now): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_ubloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, "MC2 foliage, glowing", and the rest in "MC2 foliage, not glowing", which Bloom skips. Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. Tested 2026-10-22.
   - Files: `gpu/GpuFoliageRenderer.java`
   - Links: uses sh-pipeline; follows terrain-shader; follows sodium-shader
 - **Prepare / draw split** (>=26.3): 26.3+: the opaque world is drawn inside one pass vanilla opens (Main/Solid), where nothing may be written. So the frame is prepared as the level's extraction ends, the view is written at LevelRenderer.render HEAD, and only bind+draw happens inside vanilla's pass.
