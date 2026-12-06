@@ -16,21 +16,18 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 /^import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import java.io.IOException;
-import java.util.HashMap;
 ^///?}
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 //? >=26.3 {
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
@@ -38,7 +35,6 @@ import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.Map;
 
 /^*
@@ -92,39 +88,58 @@ public final class NeoforgeFoliageHooks {
 
 	//? >=1.21.11 {
 	/^*
-	 * Wraps the model of every block Sway animates, first of all: Sway wraps afterwards, so ours ends up
-	 * inside its wrapper. That is what lets the renderer mesh plain geometry while the chunk mesh still gets
-	 * Sway's deformation on everything our wrapper hands over.
+	 * Wraps the foliage's models, and hands back the ones Sway wraps but only pushes. Called once every mod has had the
+	 * bake event (see ModifyBakingResultMixin): this wrapper goes inside Sway's -- Sway deforms in collectParts too, so
+	 * the renderer meshes through this one for plain geometry -- and Sway's wrapper is only there to hand back once Sway
+	 * has had the event. The mods' handlers run in no order to rely on, so neither is left to them.
+	 * <p>
+	 * Each model is asked for by its block state, never by walking the map: with ModernFix's dynamic resources asking
+	 * for a model bakes it, and walking the map baked every model in the game at startup.
 	 ^/
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-		Map<BlockState, BlockStateModel> models = event.getBakingResult().blockStateModels();
-		for (Map.Entry<BlockState, BlockStateModel> entry : new ArrayList<>(models.entrySet())) {
-			if (!GpuFoliageSplit.mayWave(entry.getKey().getBlock())) {
+	public static void wrapModels(Map<BlockState, BlockStateModel> models) {
+		for (Block block : BuiltInRegistries.BLOCK) {
+			boolean waves = GpuFoliageSplit.mayWave(block);
+			// Sway wraps the model of every block it knows, the ones it only pushes and never bends as well: Snow! Real
+			// Magic's snow, whose plant inside bends on its own. Its wrapper answers through its parts, so the snow's own
+			// drawing -- the snow and the plant in it, through Fabric's rendering API -- is skipped and only the snow is
+			// drawn. Those models are handed back as they were.
+			boolean pushedOnly = !waves && SwayAPI.isInteractive(block) && !GpuFoliageSplit.bends(block);
+			if (!waves && !pushedOnly) {
 				continue;
 			}
-			NeoforgeFoliageModel wrapped = new NeoforgeFoliageModel(entry.getValue());
-			GpuFoliageSplit.registerGpuModel(entry.getKey(), wrapped);
-			models.put(entry.getKey(), wrapped);
-		}
-	}
-
-	/^*
-	 * Last of all, once Sway has wrapped them: Sway wraps the model of every block it knows, the ones it only pushes
-	 * and never bends as well -- Snow! Real Magic's snow, whose plant inside bends on its own. Its wrapper answers
-	 * through its parts, so the snow's own drawing -- the snow and the plant in it, through Fabric's rendering API --
-	 * is skipped and only the snow is drawn. Those models are handed back as they were.
-	 ^/
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public static void unwrapPushedOnly(ModelEvent.ModifyBakingResult event) {
-		Map<BlockState, BlockStateModel> models = event.getBakingResult().blockStateModels();
-		for (Map.Entry<BlockState, BlockStateModel> entry : models.entrySet()) {
-			Block block = entry.getKey().getBlock();
-			if (entry.getValue() instanceof SwayModel sway && SwayAPI.isInteractive(block) && !GpuFoliageSplit.bends(block)) {
-				BlockStateModel inside = insideSway(sway);
-				if (inside != null) {
-					entry.setValue(inside);
+			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+				BlockStateModel model = models.get(state);
+				if (model == null) {
+					continue;
 				}
+				if (pushedOnly) {
+					if (model instanceof SwayModel sway) {
+						BlockStateModel inside = insideSway(sway);
+						if (inside != null) {
+							models.put(state, inside);
+						}
+					}
+					continue;
+				}
+				if (model instanceof SwayModel sway) {
+					BlockStateModel inside = insideSway(sway);
+					// A wrapper Sway shares between states is opened once.
+					if (inside instanceof NeoforgeFoliageModel wrapped) {
+						GpuFoliageSplit.registerGpuModel(state, wrapped);
+						continue;
+					}
+					if (inside != null) {
+						NeoforgeFoliageModel wrapped = new NeoforgeFoliageModel(inside);
+						if (putInsideSway(sway, wrapped)) {
+							GpuFoliageSplit.registerGpuModel(state, wrapped);
+							continue;
+						}
+					}
+				}
+				// A block Sway does not wrap, or a wrapper that could not be opened: this one goes around it.
+				NeoforgeFoliageModel wrapped = new NeoforgeFoliageModel(model);
+				GpuFoliageSplit.registerGpuModel(state, wrapped);
+				models.put(state, wrapped);
 			}
 		}
 	}
@@ -134,71 +149,84 @@ public final class NeoforgeFoliageHooks {
 
 	/^* The model Sway wrapped, or null if its wrapper is not one this knows. ^/
 	private static BlockStateModel insideSway(SwayModel sway) {
-		if (swayParentMissing) {
+		Field parent = swayParent();
+		if (parent == null) {
 			return null;
 		}
 		try {
-			if (swayParent == null) {
-				swayParent = SwayModel.class.getDeclaredField("parent");
-				swayParent.setAccessible(true);
-			}
-			return (BlockStateModel) swayParent.get(sway);
+			return (BlockStateModel) parent.get(sway);
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			swayParentMissing = true;
-			ModTemplate.LOGGER.warn("Could not unwrap Sway's model of a block it only pushes; Snow! Real Magic's snow "
-					+ "may not be drawn", e);
+			ModTemplate.LOGGER.warn("Could not open Sway's model wrapper", e);
 			return null;
 		}
 	}
-	//?} else {
-	/^// The models of the blocks Sway animates, as they were baked, by the id they were baked under. Kept only
-	// from one handler to the next within a single bake.
-	private static final Map<ModelResourceLocation, BakedModel> PLAIN_MODELS = new HashMap<>();
 
-	// First of all, before Sway wraps them: the plain models are what the renderer meshes from, so its
-	// geometry carries no deformation of Sway's on top of the one its shader adds.
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void keepPlainModels(ModelEvent.ModifyBakingResult event) {
-		PLAIN_MODELS.clear();
-		for (Map.Entry<ModelResourceLocation, BakedModel> entry : event.getModels().entrySet()) {
-			if (isFoliageBlockModel(entry.getKey())) {
-				PLAIN_MODELS.put(entry.getKey(), entry.getValue());
-			}
+	/^* Puts a model in place of the one Sway wrapped; false if its wrapper could not be opened. ^/
+	private static boolean putInsideSway(SwayModel sway, BlockStateModel model) {
+		Field parent = swayParent();
+		if (parent == null) {
+			return false;
+		}
+		try {
+			parent.set(sway, model);
+			return true;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			swayParentMissing = true;
+			ModTemplate.LOGGER.warn("Could not open Sway's model wrapper", e);
+			return false;
 		}
 	}
 
-	// Last of all, once Sway has wrapped them: see NeoforgeFoliageModel for why it sits outside.
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public static void wrapModels(ModelEvent.ModifyBakingResult event) {
-		Map<ModelResourceLocation, BakedModel> models = event.getModels();
-		for (ModelResourceLocation id : PLAIN_MODELS.keySet()) {
-			BakedModel model = models.get(id);
-			if (model != null) {
-				models.put(id, new NeoforgeFoliageModel(model));
+	private static Field swayParent() {
+		if (swayParentMissing) {
+			return null;
+		}
+		if (swayParent == null) {
+			try {
+				swayParent = SwayModel.class.getDeclaredField("parent");
+				swayParent.setAccessible(true);
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				swayParentMissing = true;
+				ModTemplate.LOGGER.warn("Could not open Sway's model wrapper", e);
+				return null;
 			}
 		}
-		// The renderer looks models up by block state, so each state is matched to the id its model has.
+		return swayParent;
+	}
+	//?} else {
+	/^// Wraps the foliage's models, and hands back the ones Sway wraps but only pushes. Called once every mod has had the
+	// bake event (see ModifyBakingResultMixin), since this wrapper has to go around Sway's -- see NeoforgeFoliageModel --
+	// and the mods' handlers run in no order to rely on: ModernFix's dynamic resources hands the event to the mods in the
+	// order of a hash map. Plants were drawn twice wherever Sway's wrapper went around this one.
+	// Each model is asked for by its id, never by walking the map: with dynamic resources asking for a model bakes it,
+	// and walking the map baked every model in the game at startup.
+	public static void wrapModels(Map<ModelResourceLocation, BakedModel> models) {
 		for (Block block : BuiltInRegistries.BLOCK) {
-			if (!GpuFoliageSplit.mayWave(block)) {
+			boolean waves = GpuFoliageSplit.mayWave(block);
+			// Sway wraps the model of every block it knows, the ones it only pushes and never bends as well: Snow! Real
+			// Magic's snow, whose plant inside bends on its own. Its wrapper says the model is a plain one, so the snow's
+			// own drawing -- the snow and the plant in it -- is skipped and only the snow is drawn. Those models are
+			// handed back as they were.
+			boolean pushedOnly = !waves && SwayAPI.isInteractive(block) && !GpuFoliageSplit.bends(block);
+			if (!waves && !pushedOnly) {
 				continue;
 			}
 			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-				BakedModel plain = PLAIN_MODELS.get(BlockModelShaper.stateToModelLocation(state));
-				if (plain != null) {
-					GpuFoliageSplit.registerGpuModel(state, plain);
+				ModelResourceLocation id = BlockModelShaper.stateToModelLocation(state);
+				BakedModel model = models.get(id);
+				if (model == null) {
+					continue;
 				}
-			}
-		}
-		PLAIN_MODELS.clear();
-		// Sway wraps the model of every block it knows, the ones it only pushes and never bends as well: Snow! Real
-		// Magic's snow, whose plant inside bends on its own. Its wrapper says the model is a plain one, so the snow's
-		// own drawing -- the snow and the plant in it -- is skipped and only the snow is drawn. Those models are
-		// handed back as they were.
-		for (Map.Entry<ModelResourceLocation, BakedModel> entry : models.entrySet()) {
-			if (entry.getValue() instanceof SwayModel sway && isPushedOnlyBlockModel(entry.getKey())) {
-				BakedModel inside = insideSway(sway);
-				if (inside != null) {
-					entry.setValue(inside);
+				if (waves) {
+					// The renderer looks models up by block state, and meshes from the model as the other mods left it.
+					GpuFoliageSplit.registerGpuModel(state, model);
+					models.put(id, new NeoforgeFoliageModel(model));
+				} else if (model instanceof SwayModel sway) {
+					BakedModel inside = insideSway(sway);
+					if (inside != null) {
+						models.put(id, inside);
+					}
 				}
 			}
 		}
@@ -226,15 +254,6 @@ public final class NeoforgeFoliageHooks {
 		}
 	}
 
-	// A block state's model, of a block Sway pushes but does not bend.
-	private static boolean isPushedOnlyBlockModel(ModelResourceLocation id) {
-		if (ModelResourceLocation.INVENTORY_VARIANT.equals(id.variant())) {
-			return false;
-		}
-		return BuiltInRegistries.BLOCK.getOptional(id.id())
-				.map(block -> SwayAPI.isInteractive(block) && !GpuFoliageSplit.bends(block)).orElse(false);
-	}
-
 	// The foliage shader is loaded with the game's own core shaders, and again on every resource reload.
 	@SubscribeEvent
 	public static void registerShaders(RegisterShadersEvent event) throws IOException {
@@ -243,14 +262,6 @@ public final class NeoforgeFoliageHooks {
 						ResourceLocation.fromNamespaceAndPath(ModTemplate.MOD_ID, "foliage_legacy"),
 						GpuFoliageRenderer.legacyVertexFormat()),
 				GpuFoliageRenderer::onLegacyShaderLoaded);
-	}
-
-	// A block state's model is baked under the block's id and the state's variant; item models are left alone.
-	private static boolean isFoliageBlockModel(ModelResourceLocation id) {
-		if (ModelResourceLocation.INVENTORY_VARIANT.equals(id.variant())) {
-			return false;
-		}
-		return BuiltInRegistries.BLOCK.getOptional(id.id()).map(GpuFoliageSplit::mayWave).orElse(false);
 	}
 	^///?}
 }

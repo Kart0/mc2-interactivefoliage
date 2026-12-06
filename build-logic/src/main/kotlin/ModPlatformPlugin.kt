@@ -159,6 +159,10 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 			if (!ctx.shaderPackSupport) {
 				exclude("*.iris.mixins.json")
 			}
+			// The foliage's models are wrapped by a mixin only on Forge and NeoForge; Fabric wraps them as they bake.
+			if (ctx.loader !is Loader.Forge && ctx.loader !is Loader.NeoForge) {
+				exclude("*.modelbake.mixins.json")
+			}
 			// Snow! Real Magic draws through its own copy of Indigo only on Forge.
 			if (ctx.loader !is Loader.Forge) {
 				exclude("*.snowrealmagic.mixins.json")
@@ -206,7 +210,7 @@ abstract class ModPlatformPlugin @Inject constructor() : Plugin<Project> {
 				// Forge reads a jar's mixin configs from its manifest, not from mods.toml.
 				manifest.attributes(ctx.loader.mixinConfigAttribute to
 						"${ctx.modId}.mixins.json,${ctx.modId}.gpu.mixins.json,${ctx.modId}.iris.mixins.json,"
-								+ "${ctx.modId}.snowrealmagic.mixins.json")
+								+ "${ctx.modId}.snowrealmagic.mixins.json,${ctx.modId}.modelbake.mixins.json")
 			}
 		}
 	}

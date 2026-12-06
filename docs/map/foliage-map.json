@@ -327,7 +327,8 @@
    ],
    "summary": "NeoForge: wraps inside Sway's wrapper at ModelEvent.ModifyBakingResult. 1.21.1: BakedModelWrapper deciding in getModelData. 1.21.11+: answers the collectParts(level, pos, state, random, parts) extension.",
    "details": [
-    "Sodium on NeoForge asks through collectParts too (NeoForgeModelAccess.collectPartsOf) with its LevelSlice."
+    "Sodium on NeoForge asks through collectParts too (NeoForgeModelAccess.collectPartsOf) with its LevelSlice.",
+    "Since 2.2.2 wrapped at the TAIL of ClientHooks.onModifyBakingResult (ModifyBakingResultMixin), after every mod: before 1.21.11 around Sway's wrapper, as on Forge (ModernFix posts the event in HashMap order there too); from 1.21.11 inside it, set into SwayModel.parent by reflection, wrapping around only where Sway has no wrapper or it cannot be opened. Each model is asked for by its key, never by walking the map (ModernFix bakes on get). Tested with ModernFix on 1.21.1 and 26.1.2, and the fork on 26.2."
    ],
    "fileInfo": {
     "platform/neoforge/NeoforgeFoliageModel.java": {
@@ -337,7 +338,7 @@
     },
     "platform/neoforge/NeoforgeFoliageHooks.java": {
      "kind": "java",
-     "lines": 258,
+     "lines": 269,
      "guard": "//? neoforge && >=1.21.1 {"
     }
    }
@@ -355,14 +356,16 @@
    ],
    "files": [
     "platform/forge/ForgeFoliageModel.java",
-    "platform/forge/ForgeFoliageHooks.java"
+    "platform/forge/ForgeFoliageHooks.java",
+    "mixin/modelbake/ModifyBakingResultMixin.java"
    ],
    "summary": "Forge 1.20.1: decides in getModelData (vanilla and Embeddium call it for every block) and carries the answer in model data to getQuads. Sits outside Sway's wrapper.",
    "details": [
     "Embeddium hands getModelData a generated WorldSliceLocal, not WorldSlice."
    ],
    "pitfalls": [
-    "It must wrap Sway's wrapper, so its ModifyBakingResult listener must run after Sway's. Each mod has its own mod bus: EventPriority orders listeners within one mod only, and across mods the load order decides. Forge breaks ties in that order through a HashMap, so it flipped as the mod count crossed ~48 or ~96 entries: Sway then wrapped this, never asked it, and every plant was drawn twice, a still one by the chunk mesh (GitHub issue 34; Beybok, mitzukishogunumu). Fixed by depending on Sway with ordering AFTER (2.2.1), on NeoForge as well. Reproduced in dev with ordering BEFORE."
+    "It must wrap Sway's wrapper, and the mods' bake-event handlers run in no reliable order: Forge orders mod buses by load order, which it breaks ties in through a HashMap (it flipped with the mod count, GitHub issue 34), and ModernFix's dynamic resources posts the event to each mod through ModList.forEachModContainer, a HashMap by mod id. Sway then wrapped this, never asked it, and plants were drawn twice. Since 2.2.2 the models are wrapped at the TAIL of ForgeHooksClient.onModifyBakingResult (mixin/modelbake, modelbake.mixins.json), after every mod; the dev run lists its mixin configs in build.forge.gradle.kts, so a new config goes there too.",
+    "Ask the bake map for each foliage model by its id, never walk it: with ModernFix's dynamic resources a get() bakes, and walking the map baked every model at startup (twice the startup time, 'Exception baking' spam). ModernFix: -PwithModernFix in dev, dynamic_resources on in run/config/modernfix-mixins.properties."
    ],
    "fileInfo": {
     "platform/forge/ForgeFoliageModel.java": {
@@ -372,7 +375,12 @@
     },
     "platform/forge/ForgeFoliageHooks.java": {
      "kind": "java",
-     "lines": 186,
+     "lines": 151,
+     "guard": "//? forge {"
+    },
+    "mixin/modelbake/ModifyBakingResultMixin.java": {
+     "kind": "java",
+     "lines": 64,
      "guard": "//? forge {"
     }
    }
@@ -1647,7 +1655,7 @@
    "fileInfo": {
     "platform/neoforge/NeoforgeFoliageHooks.java": {
      "kind": "java",
-     "lines": 258,
+     "lines": 269,
      "guard": "//? neoforge && >=1.21.1 {"
     },
     "platform/neoforge/NeoforgeEntrypoint.java": {
@@ -1691,7 +1699,7 @@
    "fileInfo": {
     "platform/forge/ForgeFoliageHooks.java": {
      "kind": "java",
-     "lines": 186,
+     "lines": 151,
      "guard": "//? forge {"
     },
     "platform/forge/ForgeEntrypoint.java": {
@@ -2768,6 +2776,13 @@
    "required": true,
    "mixins": []
   },
+  "mc2_interactivefoliage.modelbake.mixins.json": {
+   "plugin": null,
+   "required": true,
+   "mixins": [
+    "ModifyBakingResultMixin"
+   ]
+  },
   "mc2_interactivefoliage.pass.mixins.json": {
    "plugin": null,
    "required": true,
@@ -2985,6 +3000,11 @@
    "lines": 50,
    "guard": "//? >=26.3 {"
   },
+  "mixin/modelbake/ModifyBakingResultMixin.java": {
+   "kind": "java",
+   "lines": 64,
+   "guard": "//? forge {"
+  },
   "mixin/polytone/PolytoneMixinPlugin.java": {
    "kind": "java",
    "lines": 60,
@@ -3097,7 +3117,7 @@
   },
   "platform/forge/ForgeFoliageHooks.java": {
    "kind": "java",
-   "lines": 186,
+   "lines": 151,
    "guard": "//? forge {"
   },
   "platform/forge/ForgeFoliageModel.java": {
@@ -3127,7 +3147,7 @@
   },
   "platform/neoforge/NeoforgeFoliageHooks.java": {
    "kind": "java",
-   "lines": 258,
+   "lines": 269,
    "guard": "//? neoforge && >=1.21.1 {"
   },
   "platform/neoforge/NeoforgeFoliageModel.java": {

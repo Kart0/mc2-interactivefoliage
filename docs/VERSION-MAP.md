@@ -119,12 +119,14 @@ Takes the near foliage out of the chunk mesh, and hands it back and forth withou
   - Links: needs fabric-api; registered by fabric-hooks; needs on 1.20.1 indium; sits beside sway-variants
 - **NeoforgeFoliageModel** (neoforge): NeoForge: wraps inside Sway's wrapper at ModelEvent.ModifyBakingResult. 1.21.1: BakedModelWrapper deciding in getModelData. 1.21.11+: answers the collectParts(level, pos, state, random, parts) extension.
   - Sodium on NeoForge asks through collectParts too (NeoForgeModelAccess.collectPartsOf) with its LevelSlice.
+  - Since 2.2.2 wrapped at the TAIL of ClientHooks.onModifyBakingResult (ModifyBakingResultMixin), after every mod: before 1.21.11 around Sway's wrapper, as on Forge (ModernFix posts the event in HashMap order there too); from 1.21.11 inside it, set into SwayModel.parent by reflection, wrapping around only where Sway has no wrapper or it cannot be opened. Each model is asked for by its key, never by walking the map (ModernFix bakes on get). Tested with ModernFix on 1.21.1 and 26.1.2, and the fork on 26.2.
   - Files: `platform/neoforge/NeoforgeFoliageModel.java`, `platform/neoforge/NeoforgeFoliageHooks.java`
   - Links: registered by neoforge-hooks; answers sodium
 - **ForgeFoliageModel** (<1.21.1, forge): Forge 1.20.1: decides in getModelData (vanilla and Embeddium call it for every block) and carries the answer in model data to getQuads. Sits outside Sway's wrapper.
   - Embeddium hands getModelData a generated WorldSliceLocal, not WorldSlice.
-  - Pitfall: It must wrap Sway's wrapper, so its ModifyBakingResult listener must run after Sway's. Each mod has its own mod bus: EventPriority orders listeners within one mod only, and across mods the load order decides. Forge breaks ties in that order through a HashMap, so it flipped as the mod count crossed ~48 or ~96 entries: Sway then wrapped this, never asked it, and every plant was drawn twice, a still one by the chunk mesh (GitHub issue 34; Beybok, mitzukishogunumu). Fixed by depending on Sway with ordering AFTER (2.2.1), on NeoForge as well. Reproduced in dev with ordering BEFORE.
-  - Files: `platform/forge/ForgeFoliageModel.java`, `platform/forge/ForgeFoliageHooks.java`
+  - Pitfall: It must wrap Sway's wrapper, and the mods' bake-event handlers run in no reliable order: Forge orders mod buses by load order, which it breaks ties in through a HashMap (it flipped with the mod count, GitHub issue 34), and ModernFix's dynamic resources posts the event to each mod through ModList.forEachModContainer, a HashMap by mod id. Sway then wrapped this, never asked it, and plants were drawn twice. Since 2.2.2 the models are wrapped at the TAIL of ForgeHooksClient.onModifyBakingResult (mixin/modelbake, modelbake.mixins.json), after every mod; the dev run lists its mixin configs in build.forge.gradle.kts, so a new config goes there too.
+  - Pitfall: Ask the bake map for each foliage model by its id, never walk it: with ModernFix's dynamic resources a get() bakes, and walking the map baked every model at startup (twice the startup time, 'Exception baking' spam). ModernFix: -PwithModernFix in dev, dynamic_resources on in run/config/modernfix-mixins.properties.
+  - Files: `platform/forge/ForgeFoliageModel.java`, `platform/forge/ForgeFoliageHooks.java`, `mixin/modelbake/ModifyBakingResultMixin.java`
   - Links: registered by forge-hooks; answers embeddium
 - **Mesh swap handover**: The GPU takes or gives back a section only once the chunk mesh that matches it is on screen, so plants never vanish or double for a frame.
   - Vanilla: LevelRenderer.addRecentlyCompiledChunk (1.20.1), RenderSection.setCompiled (1.21.1), setSectionMesh (1.21.11+).
@@ -499,6 +501,7 @@ The Minecraft versions the mod is built for.
 - `mc2_interactivefoliage.gpu.mixins.json`: BerylShadowMixin, ClientLevelMixin, LevelExtractorMixin, SectionMeshSwapMixin, SodiumMeshSwapMixin, SwayProximityForceMixin, VulkanMeshSwapMixin
 - `mc2_interactivefoliage.iris.mixins.json` (plugin IrisMixinPlugin): IrisRenderingPipelineAccessor, ShaderCreatorMixin
 - `mc2_interactivefoliage.mixins.json`: empty
+- `mc2_interactivefoliage.modelbake.mixins.json`: ModifyBakingResultMixin
 - `mc2_interactivefoliage.pass.mixins.json`: LevelPassMixin
 - `mc2_interactivefoliage.polytone.mixins.json` (plugin PolytoneMixinPlugin, not required): ShadowCasterRendererMixin, ShadowMapRendererMixin
 - `mc2_interactivefoliage.snowrealmagic.mixins.json` (not required): IndigoBlockPositionMixin, IndigoBlockRenderMixin

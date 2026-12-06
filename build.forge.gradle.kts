@@ -17,13 +17,9 @@ platform {
 		required("forge") {
 			forgeLikeVersionRange.set("[1,)")
 		}
-		// After Sway: each mod's model hooks run in load order, and the model wrapper that leaves the GPU renderer's
-		// foliage out of the chunk mesh has to go around Sway's. Left to chance, Forge's order changes with the number of
-		// mods installed, and the plants were drawn twice.
 		required("sway") {
 			slug("sway")
 			forgeLikeVersionRange.set("[1,)")
-			ordering.set("AFTER")
 		}
 	}
 }
@@ -65,6 +61,7 @@ mixin {
 	config("${prop("mod.id")}.gpu.mixins.json")
 	config("${prop("mod.id")}.iris.mixins.json")
 	config("${prop("mod.id")}.snowrealmagic.mixins.json")
+	config("${prop("mod.id")}.modelbake.mixins.json")
 }
 
 repositories {
@@ -100,6 +97,11 @@ dependencies {
 	modRuntimeOnly("maven.modrinth:ufdDoWPd:NSxwah05") // Kiwi 11.10.3
 	// Embeddium, the chunk mesher Forge players use instead of Sodium. Left out with -PwithoutEmbeddium, to
 	// compare against vanilla's own. The name has no dot in it: PowerShell splits a bare argument at one.
+	// ModernFix, whose dynamic resources posts the model bake event to the mods in an order of its own. Added with
+	// -PwithModernFix; turn dynamic resources on in run/config/modernfix-mixins.properties.
+	if (hasProperty("withModernFix")) {
+		modRuntimeOnly("maven.modrinth:modernfix:sgbtnCX5") // 5.27.89+mc1.20.1
+	}
 	if (!hasProperty("withoutEmbeddium")) {
 		modRuntimeOnly("maven.modrinth:embeddium:UTbfe5d1") // 0.3.31+mc1.20.1
 		// Oculus, for shader packs; it draws the chunks through Embeddium, so it goes wherever Embeddium does.
