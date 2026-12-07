@@ -3140,11 +3140,6 @@
    "lines": 65,
    "guard": "//? fabric {"
   },
-  "platform/fabric/datagen/FabricDataGeneratorEntrypoint.java": {
-   "kind": "java",
-   "lines": 16,
-   "guard": "//? fabric {"
-  },
   "platform/fabric/FabricClientEntrypoint.java": {
    "kind": "java",
    "lines": 32,

@@ -109,14 +109,6 @@ dependencies {
 	}
 }
 
-sourceSets {
-	main {
-		resources.srcDir(
-			"${rootDir}/versions/datagen/${sc.current.version.split("-")[0]}/src/main/generated"
-		)
-	}
-}
-
 tasks.named("createMinecraftArtifacts") {
 	dependsOn(tasks.named("stonecutterGenerate"))
 }

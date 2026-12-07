@@ -32,8 +32,8 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
 3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: the stutter reports (40, Discord,
    CurseForge).
-4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), the leftover
-   template recipe (36), cut vines (No Man's Land).
+4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), cut vines
+   (No Man's Land).
 5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
 6. **Release**: changelog, full build, tag, and the answers for CurseForge, GitHub and Discord.
 
@@ -139,8 +139,8 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] Wind blacklist by block or tag -- big-duckie, GitHub issue 42: seagrass sways as if in air.
 - [ ] Turn waving off for chosen blocks, and a slight blur between pixels of waving blocks -- BotLogged, GitHub
       issue 39.
-- [ ] A block tag for the interactive blocks -- emihead, GitHub issue 36, who also found an example recipe left in
-      `data/modtemplate`: remove it.
+- [ ] A block tag for the interactive blocks -- emihead, GitHub issue 36. (The example recipe found in
+      `data/modtemplate` is gone, with the rest of the template's data generation.)
 
 - [ ] Waving intensity below 0.5 -- itsMarkiS, GitHub issue 32: wants it subtler. The minimum is
       FoliageSettings.MIN_WAVING_INTENSITY and the screen's MIN_INTENSITY.
@@ -164,6 +164,9 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- The template's example recipe in `data/modtemplate` -- emihead, GitHub issue 36: removed with the empty Fabric data
+  generator, the generated folders and the build wiring behind them (2026-12-07). The block tag asked in the same
+  issue stays open under "Features asked for".
 - GPU mode: plants did not react to the player -- axtrough and AkselGlyholt, GitHub issue 22 (NeoForge 1.21.1, on
   2.0.0). The mod list has Sable 2.0.5, so Veil, which rebuilt our shader and left the pushes' block unbound: fixed
   by 8c57e81, in 2.2.0. Confirmed 2026-12-07 on 1.21.1 NeoForge with Sable 2.0.6, Sodium and Iris, Veil's dynamic

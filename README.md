@@ -151,17 +151,6 @@ platform {
 }
 ```
 
-### Data Generation
-
-Run Fabric data generation to create recipes, tags, and other data:
-
-```bash
-./gradlew :1.21.7-fabric:runDatagen
-```
-
-Generated files appear in `versions/datagen/{mc_version}/src/main/generated/`.
-The current setup uses Fabric data generation for all platforms to keep everything consistent.
-
 ### Environment Variables
 
 Copy `.env.template` to `.env` and fill in the values for local publishing. The `.env` file is loaded automatically by

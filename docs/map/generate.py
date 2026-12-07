@@ -90,7 +90,7 @@ def main():
 		for v in curated["meta"]["versions"]:
 			applies(node, v)  # raises on a malformed bound
 	# Plumbing every mod has; not worth a node of its own.
-	trivial = {"ModTemplate.java", "platform/Platform.java", "platform/fabric/datagen/FabricDataGeneratorEntrypoint.java"}
+	trivial = {"ModTemplate.java", "platform/Platform.java"}
 	unmapped = sorted(f for f in files if f not in named and f not in trivial)
 	for f in unmapped:
 		warnings.append(f"{f} is not named by any node: add it to a node in curated.json")
