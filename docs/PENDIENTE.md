@@ -32,8 +32,8 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
 3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: the stutter reports (40, Discord,
    CurseForge).
-4. **Small requests**: wind blacklist (42), turning waving off per block (39), cut vines
-   (No Man's Land).
+4. **Small requests**: done 2026-12-07 (the player's blacklist, water and the wind, the cut vine; see "Done"). Owed:
+   a smoke test of the blacklist screen on every other version and loader, tested on 26.3 only.
 5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
 6. **Release**: changelog, full build, tag, and the answers for CurseForge, GitHub and Discord.
 
@@ -61,8 +61,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] Hybrid Aquatic, Hearth and Harvest, Extra Delight -- Maltshakes, CurseForge 2026-10-20.
 - [ ] Cultural Delights -- Ebaync, CurseForge 2026-11-16.
 - [ ] Bountiful Fares, Sweety's Garden -- Hikine, CurseForge 2026-10-24.
-- [ ] No Man's Land's cut vine (the last block of a swamp vine stays still) -- Hikine and VirtualVessel, CurseForge
-  2026-11-05: the Cut Vine block is not registered with the vine.
 
 ## Compatibility layers
 
@@ -136,14 +134,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Features asked for
 
-- [ ] Wind blacklist by block or tag -- big-duckie, GitHub issue 42: seagrass sways as if in air.
-- [ ] Turn waving off for chosen blocks, and a slight blur between pixels of waving blocks -- BotLogged, GitHub
-      issue 39.
+- [ ] A slight blur between pixels of waving blocks -- BotLogged, GitHub issue 39. (Turning waving off for chosen
+      blocks, asked in the same issue, is done: the blacklist.)
 - [ ] A block tag for the interactive blocks -- emihead, GitHub issue 36. (The example recipe found in
       `data/modtemplate` is gone, with the rest of the template's data generation.)
-
-
-- [ ] Blacklist by block state -- Baronman: for example snowy grass still while plain grass waves.
 - [ ] Interactive leaves -- Bora, for mods like Passable Foliage. Answered "probably not".
 
 ## Deferred by us
@@ -161,6 +155,20 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - Sable with VulkanMod: Veil needs OpenGL, so Sable does not start there. Nothing on our side.
 
 ## Done, for the record
+
+- The player's blacklist -- big-duckie (GitHub issue 42), BotLogged (issue 39), Baronman (block states). A
+  "Blacklist..." button opens a screen of lines, each a block id, a `#tag` or a block state
+  (`minecraft:tall_grass[half=upper]`), with No interaction, No animation or Fully disabled; the blocks SwayRemovals
+  takes out show first, fixed (big dripleaf stays there: its leaf is a platform the game tilts). Unknown text shows
+  red, and ids, tags, properties and values are suggested as typed, as the chat does. No interaction skips the block
+  where Sway works out pushes (SwayEngineMixin), so GPU and CPU alike with no reload; the near sections holding a
+  changed block are meshed again. Tested 2026-12-07 on 26.3, GPU and CPU.
+- Seagrass swayed in the storm as if in air -- big-duckie, GitHub issue 42: every plant holding water (seagrass, kelp,
+  waterlogged plants) gets none of the weather's wind, and leaves under water none either, corner by corner, those at
+  the surface less the more water is around; the calm sway stays, as a current. Tested 2026-12-07 on 26.3.
+- No Man's Land's cut vine (the last block of a sheared swamp vine stayed still) -- Hikine and VirtualVessel,
+  CurseForge 2026-11-05: registered as a hanging vine that follows the leaves, as BOP's willow vine. Tested 2026-12-07
+  on 1.21.1 NeoForge.
 
 - Waving intensity below 0.5 -- itsMarkiS, GitHub issue 32. The slider now goes down to 0.1, and scales the calm
   sway only: the weather wind blows as at 1.0 whatever it is set to (the user's call: whoever turns the wind on wants
