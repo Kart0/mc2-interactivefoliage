@@ -111,7 +111,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       2.1.1). No crash report from any. RAPTORE says turning the wind off stops them, which is the signature of the
       bug above: most likely the same one, fixed in 2.1.1. Not proven without a report; ask them to retry on 2.1.1
       or newer. FineARC gave a mod list (NeoForge, with Create Aeronautics, which runs on Sable).
-- [ ] Dark waving foliage on 1.20.1 Forge -- Mysticpasta1: no shader or resource pack, a 1900-mod pack. No diagnosis.
+- [ ] Dark waving foliage on 1.20.1 Forge -- Mysticpasta1: no shader or resource pack, a 1900-mod pack. Not
+      reproduced 2026-12-07 with Embeddium and Oculus (shaders off): no step in brightness at the GPU area's edge, in
+      sun, shade, torchlight, smooth lighting on or off. Postponed: ask for a screenshot, the mod's version and the mod
+      list with the release answers.
 - [ ] Stutter on 26.3 with Nvidium, C2ME and AsyncParticles -- GitHub issue, same report as the cbbg crash. Ask for a
       spark profile on 2.2.0.
 
