@@ -168,7 +168,7 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
   confirmed by two more), K. and Kefsa (Discord, 26.1.2). Iris declares `mc_chunkFade` as -1 in a program outside
   Sodium's chunk shaders, as our copy is; Complementary stores the fade and fogs whatever is still fading, more with
   distance, so the foliage past a chunk and a half went to the fog's colour. The copy now reads 1 (Iris prints the
-  constant as `-1.0f`). Tested 2026-12-07 on 26.2: GPU and CPU alike under Complementary, BSL and every other pack
+  constant as `-1.0f`). Tested 2026-12-07 on 26.2 and 26.3: GPU and CPU alike under Complementary, BSL and every other pack
   the user has.
 - Serene Seasons: GPU foliage invisible near the player with biome blend off -- CptRohr, GitHub issue 38, reproduced
   by MrScopes. Its grass and leaf colours carry no alpha; from 26.1.2 the block renderer multiplies the tint's alpha
