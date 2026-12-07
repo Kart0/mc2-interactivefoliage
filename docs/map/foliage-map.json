@@ -145,7 +145,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5635,
+     "lines": 5630,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -170,7 +170,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5635,
+     "lines": 5630,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -196,7 +196,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5635,
+     "lines": 5630,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -231,7 +231,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5635,
+     "lines": 5630,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -257,7 +257,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5635,
+     "lines": 5630,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -935,7 +935,7 @@
    "fileInfo": {
     "gpu/SodiumFoliageShader.java": {
      "kind": "java",
-     "lines": 730,
+     "lines": 734,
      "guard": "//? >=1.21.11 {"
     },
     "gpu/PolytoneSodiumInputs.java": {
@@ -1012,7 +1012,7 @@
    "fileInfo": {
     "gpu/IrisCompat.java": {
      "kind": "java",
-     "lines": 269,
+     "lines": 261,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -1040,7 +1040,7 @@
    "fileInfo": {
     "gpu/IrisFoliageShaders.java": {
      "kind": "java",
-     "lines": 864,
+     "lines": 855,
      "guard": "//? iris {"
     },
     "mixin/iris/IrisRenderingPipelineAccessor.java": {
@@ -1055,7 +1055,7 @@
     },
     "mixin/iris/IrisMixinPlugin.java": {
      "kind": "java",
-     "lines": 85,
+     "lines": 94,
      "guard": "//? iris {"
     }
    }
@@ -1067,13 +1067,15 @@
    "kind": "hook",
    "files": [
     "mixin/iris/GlDeviceMixin.java",
-    "mixin/iris/ExtendedShaderMixin.java"
+    "mixin/iris/ExtendedShaderMixin.java",
+    "mixin/iris/ShaderMapMixin.java",
+    "mixin/iris/WorldRenderTargetsMixin.java"
    ],
-   "summary": "How the copy reaches the draw. <1.21.11: the ShaderInstance is used directly. 1.21.11-26.2: GlDeviceMixin returns a GlRenderPipeline around the copy; ExtendedShaderMixin adds the sway blocks. 26.3: IrisApi.assignPipeline + withFoliageProgram swaps the copy into Iris's own pipeline.",
+   "summary": "How the copy reaches the draw. <1.21.11: the ShaderInstance is used directly. 1.21.11-26.2: GlDeviceMixin returns a GlRenderPipeline around the copy; ExtendedShaderMixin adds the sway blocks. 26.3 (Iris 1.12+): IrisApi.assignPipeline, and setFoliagePipeline has Iris build the pipeline around the copy itself with ExtendedShader.override.",
    "details": [
     "1.21.1: Iris returns ShaderInstance (ExtendedShader, iris_-prefixed uniforms), sway uniforms set by raw GL, push block bound at index 12; Iris closes those programs itself.",
-    "26.3: Iris binds blocks only by known names (0-6), so the sway blocks go to the top two GL_MAX_UNIFORM_BUFFER_BINDINGS points, bound with glBindBufferBase before the draws (never hard-code points).",
-    "26.3: wrappers share one program; close their VertexArrays and the program once."
+    "26.3 with Iris 1.12 (Iris now has OpenGL and Vulkan backends, and builds a program only when a pipeline is drawn), after Mattelo01's patch: the copies are held as ExtendedShaders, built at once with prepare() + finishCompilation() so a failure is caught there; Iris binds the sway blocks itself by the names the source declares (iris_FoliageSway, iris_FoliageInteraction), so the old binding points and hand-made VertexArrays are gone. Each copy is built under the name of the pack's program for its key, whose attachments it draws to: WorldRenderTargetsMixin leaves its registration out while BUILDING, as Iris 1.12 refuses programs registering after the first frame. Iris looks the pack's shader up again in setPipeline: ShaderMapMixin answers with the copy, only inside setFoliagePipeline's try/finally. MC2_MAX_CELLS is written out, Iris takes the blocks apart.",
+    "26.3: Iris 1.11 has none of that (no net/irisshaders/iris/pipeline/GraphicsBackend.class): irisTooOld leaves the foliage to the chunk mesh under a pack, and IrisMixinPlugin adds the two mixins only with 1.12, asked by the class file so nothing of Iris loads early. The Vulkan backend is refused for now (OpenGL only). Tested 2026-12-07 with Iris 1.12.3 and Sodium 0.9.4 on OpenGL."
    ],
    "fileInfo": {
     "mixin/iris/GlDeviceMixin.java": {
@@ -1085,6 +1087,16 @@
      "kind": "java",
      "lines": 43,
      "guard": "//? >=1.21.11 && iris && <26.3 {"
+    },
+    "mixin/iris/ShaderMapMixin.java": {
+     "kind": "java",
+     "lines": 29,
+     "guard": "//? >=26.3 {"
+    },
+    "mixin/iris/WorldRenderTargetsMixin.java": {
+     "kind": "java",
+     "lines": 31,
+     "guard": "//? >=26.3 {"
     }
    }
   },
@@ -1112,7 +1124,7 @@
     },
     "gpu/IrisFoliageShaders.java": {
      "kind": "java",
-     "lines": 864,
+     "lines": 855,
      "guard": "//? iris {"
     }
    }
@@ -2681,7 +2693,7 @@
      "1.21.11": "Iris; GlDeviceMixin + ExtendedShaderMixin",
      "26.1.2": "Iris; GlDeviceMixin + ExtendedShaderMixin",
      "26.2": "Iris 1.11.4; GlDeviceMixin + ExtendedShaderMixin",
-     "26.3": "Iris 1.11.7 on both loaders, assignPipeline + withFoliageProgram; solid programs for Fast leaves"
+     "26.3": "Iris 1.12.3 on both loaders (1.11 leaves the foliage to the chunk mesh), assignPipeline + setFoliagePipeline (Iris builds it with ExtendedShader.override); solid programs for Fast leaves; OpenGL backend only"
     }
    },
    {
@@ -2886,7 +2898,7 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5635,
+   "lines": 5630,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {
@@ -2896,12 +2908,12 @@
   },
   "gpu/IrisCompat.java": {
    "kind": "java",
-   "lines": 269,
+   "lines": 261,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/IrisFoliageShaders.java": {
    "kind": "java",
-   "lines": 864,
+   "lines": 855,
    "guard": "//? iris {"
   },
   "gpu/IrisVertexExtension.java": {
@@ -2946,7 +2958,7 @@
   },
   "gpu/SodiumFoliageShader.java": {
    "kind": "java",
-   "lines": 730,
+   "lines": 734,
    "guard": "//? >=1.21.11 {"
   },
   "gpu/SubLevelFoliageShader.java": {
@@ -3016,7 +3028,7 @@
   },
   "mixin/iris/IrisMixinPlugin.java": {
    "kind": "java",
-   "lines": 85,
+   "lines": 94,
    "guard": "//? iris {"
   },
   "mixin/iris/IrisRenderingPipelineAccessor.java": {
@@ -3029,10 +3041,20 @@
    "lines": 73,
    "guard": "//? iris {"
   },
+  "mixin/iris/ShaderMapMixin.java": {
+   "kind": "java",
+   "lines": 29,
+   "guard": "//? >=26.3 {"
+  },
   "mixin/iris/ShadowRendererMixin.java": {
    "kind": "java",
    "lines": 36,
    "guard": "//? iris && <26.1.2 {"
+  },
+  "mixin/iris/WorldRenderTargetsMixin.java": {
+   "kind": "java",
+   "lines": 31,
+   "guard": "//? >=26.3 {"
   },
   "mixin/LevelExtractorMixin.java": {
    "kind": "java",

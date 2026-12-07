@@ -2862,8 +2862,8 @@ public final class GpuFoliageRenderer {
 				try {
 					if (shaderPack) {
 						IrisCompat.setTerrainPhase(drawnSolid);
-						pass.setPipeline(IrisCompat.withFoliageProgram(RenderSystem.getCompiledPipeline(
-								drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid));
+						IrisCompat.setFoliagePipeline(pass, RenderSystem.getCompiledPipeline(
+								drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid);
 					} else {
 						pass.setPipeline(kind == 0 ? opaquePipeline : pipeline);
 					}
@@ -2891,10 +2891,6 @@ public final class GpuFoliageRenderer {
 				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
 				pass.setUniform(GpuFoliageInteraction.UNIFORM, interaction);
 				pass.setIndexBuffer(indexBuffer, indices.type());
-				if (shaderPack) {
-					// The pack's program binds only the blocks Iris knows, so the sway's are bound where the copy reads them.
-					IrisCompat.bindSwayBlocks(settings, interaction);
-				}
 				int boundRegion = -1;
 				for (int i = 0; i < list.length; i += 3) {
 					int regionIndex = list[i];
@@ -3033,8 +3029,8 @@ public final class GpuFoliageRenderer {
 				boolean drawnSolid = kind == 0 && solidShadow;
 				// Iris hands back the pack's shadow program in the pipeline here, and the mod's swaying copy takes its
 				// place.
-				pass.setPipeline(IrisCompat.withFoliageProgram(RenderSystem.getCompiledPipeline(
-						drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid));
+				IrisCompat.setFoliagePipeline(pass, RenderSystem.getCompiledPipeline(
+						drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid);
 				pass.setUniform("Projection", sunProjection);
 				pass.setUniform("Fog", fog);
 				pass.setUniform("Sampler0", atlas.getTextureView(), atlas.getSampler());
@@ -3043,7 +3039,6 @@ public final class GpuFoliageRenderer {
 				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
 				pass.setUniform(GpuFoliageInteraction.UNIFORM, interaction);
 				pass.setIndexBuffer(indexBuffer, indices.type());
-				IrisCompat.bindSwayBlocks(settings, interaction);
 				int boundRegion = -1;
 				for (int i = 0; i < list.length; i += 3) {
 					int regionIndex = list[i];

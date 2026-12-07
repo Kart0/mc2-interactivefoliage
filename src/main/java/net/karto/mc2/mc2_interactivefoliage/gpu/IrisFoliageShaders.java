@@ -11,9 +11,11 @@ import com.mojang.renderpearl.api.GpuFormat;
 //?}
 //? >=1.21.11 {
 //? >=26.3 {
-import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.irisshaders.iris.pipeline.IrisRenderPipeline;
+import net.irisshaders.iris.pipeline.GraphicsBackend;
+import net.irisshaders.iris.pipeline.programs.ExtendedShader;
 //?} else {
 /*import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -53,24 +55,11 @@ import net.irisshaders.iris.vertices.BlockSensitiveBufferBuilder;
 import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.karto.mc2.mc2_interactivefoliage.ModTemplate;
 //? >=26.3 {
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
-import com.mojang.renderpearl.backend.opengl.GlBuffer;
-import com.mojang.renderpearl.backend.opengl.GlRenderPipeline;
-import com.mojang.renderpearl.backend.opengl.VertexArray;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import net.irisshaders.iris.api.v0.IrisProgram;
 import net.irisshaders.iris.api.v0.IrisShadowProgram;
-import net.irisshaders.iris.gl.IrisRenderSystem;
-import net.irisshaders.iris.mixinterface.GlRenderPipelineAccess;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL31;
-import org.lwjgl.opengl.GL33C;
-
-import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.Map;
 //?}
 import net.karto.mc2.mc2_interactivefoliage.mixin.iris.IrisRenderingPipelineAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -123,10 +112,14 @@ public final class IrisFoliageShaders {
 	//?}
 
 	private static IrisRenderingPipeline owner;
-	//? >=1.21.11 {
-	private static GlProgram main;
+	//? >=26.3 {
+	// Iris 1.12 builds a program only when a pipeline is drawn; what the mod holds is the shader Iris will build it from.
+	private static ExtendedShader main;
+	private static ExtendedShader shadow;
+	//?} elif >=1.21.11 {
+	/*private static GlProgram main;
 	private static GlProgram shadow;
-	//?} else {
+	*///?} else {
 	/*private static ShaderInstance main;
 	private static ShaderInstance shadow;
 	/^* The mod's copies of the pack's solid terrain and solid shadow programs, for leaves drawn solid; see buildSolid. ^/
@@ -152,8 +145,13 @@ public final class IrisFoliageShaders {
 	 * not be built, and the leaves are then left to the chunk mesh in Fast.
 	 */
 	private static RenderPipeline opaquePipeline;
-	private static GlProgram mainSolid;
+	//? >=26.3 {
+	private static ExtendedShader mainSolid;
+	private static ExtendedShader shadowSolid;
+	//?} else {
+	/*private static GlProgram mainSolid;
 	private static GlProgram shadowSolid;
+	*///?}
 	//?}
 	//? >=1.21.11 && <26.3 {
 	/*/^* The same pipeline for the pack's shadow pass, which is one of its own before 26.3, as the cutout one is. ^/
@@ -162,20 +160,6 @@ public final class IrisFoliageShaders {
 	//? >=26.3 {
 	/** Whether Iris has been told to draw the renderer's pipeline with the pack's program; see setUp. */
 	private static boolean assigned;
-	/**
-	 * The pipelines the renderer draws through the pack with: each of Iris's for the renderer's pipeline, with the
-	 * mod's program in place of the pack's, and the vertex arrays made for them. A pipeline deletes its program when
-	 * closed, and every one of these shares the one program, so they are never closed themselves: their vertex arrays
-	 * are, and the program once, in closePrograms.
-	 */
-	private static final Map<CompiledRenderPipeline, FrontendRenderPipeline> WITH_FOLIAGE_PROGRAM = new IdentityHashMap<>();
-	private static final List<VertexArray> VERTEX_ARRAYS = new ArrayList<>();
-	/**
-	 * Where the programs' sway blocks are bound: the last two points the driver has, left to the mod. Nothing registers
-	 * binding points, so none can be asked for free; vanilla's pipelines and Iris's programs count from the first.
-	 */
-	private static int swayBinding = -1;
-	private static int interactionBinding = -1;
 	//?}
 
 	private IrisFoliageShaders() {
@@ -213,9 +197,14 @@ public final class IrisFoliageShaders {
 		configured = true;
 		foliageShadowDraw = shadowDraw;
 		//? >=26.3 {
+		// Iris 1.12 builds its programs otherwise than 1.11, and the mod's are built the 1.12 way only.
+		if (!irisTooOld && IrisFoliageShaders.class.getClassLoader()
+				.getResource("net/irisshaders/iris/pipeline/GraphicsBackend.class") == null) {
+			irisTooOld("Iris 1.12 or newer is needed on 26.3");
+		}
 		// On 26.3 Iris swaps the program of any pipeline it has been told about for the pack's own, as it does for the
 		// terrain's, and builds the pipeline that draws it; the renderer then puts its own program in the pack's place in
-		// that pipeline (see withFoliageProgram). Iris keeps the shadow pass's programs apart, so the same pipeline is
+		// that pipeline (see setFoliagePipeline). Iris keeps the shadow pass's programs apart, so the same pipeline is
 		// told about for both, and turns the depth test round itself there for every pipeline. Iris refuses a pipeline
 		// told about twice.
 		if (!assigned) {
@@ -234,14 +223,20 @@ public final class IrisFoliageShaders {
 						(modelView, projection, cameraX, cameraY, cameraZ, tickDelta) ->
 								drawShadow(modelView, projection, cameraX, cameraY, cameraZ));
 			} catch (LinkageError e) {
-				irisTooOld = true;
-				ModTemplate.LOGGER.warn("This Iris is older than the GPU renderer needs to draw foliage through shader packs; "
-						+ "while one is loaded, foliage near the player is left to the chunk mesh and does not sway. Update Iris "
-						+ "for it to sway: {}", e.toString());
+				irisTooOld(e.toString());
 			}
 		}
 		//?}
 	}
+
+	//? >=26.1.2 {
+	private static void irisTooOld(String why) {
+		irisTooOld = true;
+		ModTemplate.LOGGER.warn("This Iris is older than the GPU renderer needs to draw foliage through shader packs; "
+				+ "while one is loaded, foliage near the player is left to the chunk mesh and does not sway. Update Iris "
+				+ "for it to sway: {}", why);
+	}
+	//?}
 
 	//? >=26.3 {
 	/**
@@ -330,7 +325,11 @@ public final class IrisFoliageShaders {
 
 	//? >=1.21.11 {
 	/** The program one of the renderer's pipelines draws with, or null for any other pipeline, left to Iris. */
-	public static GlProgram programFor(RenderPipeline requested) {
+	//? >=26.3 {
+	public static ExtendedShader programFor(RenderPipeline requested) {
+	//?} else {
+	/*public static GlProgram programFor(RenderPipeline requested) {
+	*///?}
 		if (requested == null || Iris.getPipelineManager().getPipelineNullable() != owner) {
 			return null;
 		}
@@ -436,8 +435,29 @@ public final class IrisFoliageShaders {
 		}
 	}
 
+	/**
+	 * The name a program of the mod's is built under. From 26.3 it is the name Iris builds the pack's own program for the
+	 * same key under: Iris keeps the attachments a program draws to by name, decides them while it builds the pack's
+	 * programs, and refuses new ones after, and the mod's copy draws to the very ones the pack's does; see
+	 * WorldRenderTargetsMixin.
+	 */
+	private static String programName(String own, ShaderKey key) {
+		//? >=26.3 {
+		return key.getName();
+		//?} else {
+		/*return own;
+		*///?}
+	}
+
 	/** Builds the mod's two programs for a pack; on any failure leaves none, and says why once. */
 	private static void build(IrisRenderingPipeline created) {
+		//? >=26.3 {
+		if (!GraphicsBackend.isOpenGL()) {
+			ModTemplate.LOGGER.warn("Iris is not drawing through OpenGL; foliage near the player is left to the chunk "
+					+ "mesh while a shader pack is loaded");
+			return;
+		}
+		//?}
 		IrisRenderingPipelineAccessor access = (IrisRenderingPipelineAccessor) created;
 		BUILDING.set(true);
 		try {
@@ -448,7 +468,7 @@ public final class IrisFoliageShaders {
 				return;
 			}
 			//? >=1.21.11 {
-			main = finish(access.mc2$createShader("mc2_foliage", ShaderKey.TERRAIN_CUTOUT, terrain.get(),
+			main = finish(access.mc2$createShader(programName("mc2_foliage", ShaderKey.TERRAIN_CUTOUT), ShaderKey.TERRAIN_CUTOUT, terrain.get(),
 					ProgramId.TerrainCutout, ShaderKey.TERRAIN_CUTOUT.getAlphaTest(), FORMAT,
 					ShaderKey.TERRAIN_CUTOUT.getFogMode(), false, false, false, false, false
 					//? >=26.2 {
@@ -468,7 +488,8 @@ public final class IrisFoliageShaders {
 				Optional<ProgramSource> shadowSource = access.mc2$resolver().resolve(ProgramId.ShadowCutout);
 				if (shadowSource.isPresent()) {
 					//? >=1.21.11 {
-					shadow = finish(access.mc2$createShadowShader("mc2_foliage_shadow", ShaderKey.SHADOW_TERRAIN_CUTOUT,
+					shadow = finish(access.mc2$createShadowShader(programName("mc2_foliage_shadow", ShaderKey.SHADOW_TERRAIN_CUTOUT),
+							ShaderKey.SHADOW_TERRAIN_CUTOUT,
 							shadowSource.get(), ProgramId.ShadowCutout, ShaderKey.SHADOW_TERRAIN_CUTOUT.getAlphaTest(),
 							FORMAT, false, false, false, false
 							//? >=26.2 {
@@ -508,14 +529,19 @@ public final class IrisFoliageShaders {
 			if (terrain.isEmpty()) {
 				return;
 			}
-			GlProgram solid = finish(access.mc2$createShader("mc2_foliage_solid", ShaderKey.TERRAIN_SOLID, terrain.get(),
+			// The type is the program on the versions before 26.3, the shader Iris builds it from on 26.3.
+			var solid = finish(access.mc2$createShader(programName("mc2_foliage_solid", ShaderKey.TERRAIN_SOLID), ShaderKey.TERRAIN_SOLID, terrain.get(),
 					ProgramId.TerrainSolid, ShaderKey.TERRAIN_SOLID.getAlphaTest(), FORMAT,
 					ShaderKey.TERRAIN_SOLID.getFogMode(), false, false, false, false, false
 					//? >=26.2 {
 					, Patch.VANILLA
 					//?}
 			));
-			GlProgram solidShadow = null;
+			//? >=26.3 {
+			ExtendedShader solidShadow = null;
+			//?} else {
+			/*GlProgram solidShadow = null;
+			*///?}
 			if (shadow != null) {
 				Optional<ProgramSource> shadowSource = access.mc2$resolver().resolve(ProgramId.ShadowSolid);
 				if (shadowSource.isEmpty()) {
@@ -524,8 +550,8 @@ public final class IrisFoliageShaders {
 				}
 				// Keyed as the cutout shadow, the one terrain shadow Iris names for vanilla's format; the source and the
 				// alpha test are the solid shadow's.
-				solidShadow = finish(access.mc2$createShadowShader("mc2_foliage_shadow_solid",
-						ShaderKey.SHADOW_TERRAIN_CUTOUT, shadowSource.get(), ProgramId.ShadowSolid,
+				solidShadow = finish(access.mc2$createShadowShader(
+						programName("mc2_foliage_shadow_solid", ShaderKey.SHADOW_TERRAIN_CUTOUT), ShaderKey.SHADOW_TERRAIN_CUTOUT, shadowSource.get(), ProgramId.ShadowSolid,
 						ShaderKey.TERRAIN_SOLID.getAlphaTest(), FORMAT, false, false, false, false
 						//? >=26.2 {
 						, Patch.VANILLA
@@ -555,109 +581,73 @@ public final class IrisFoliageShaders {
 
 
 	//? >=1.21.11 {
-	/** Links the program Iris compiled, or fails the same way Iris would for one of the pack's own. */
+	//? >=26.3 {
+	/**
+	 * Takes the shader Iris made for one of the mod's programs and has Iris build it now, for every phase it can be drawn
+	 * in, so a program that does not compile or link fails here, where it is caught and the foliage is left to the chunk
+	 * mesh, and not in the middle of a frame. Iris 1.12 builds a program only when a pipeline is first drawn with it,
+	 * and knows the program's uniform blocks by what the shader's source declares, so the sway's -- named for the
+	 * renderer's own uniforms, with Iris's prefix -- are bound by Iris itself as it draws.
+	 */
+	private static ExtendedShader finish(ShaderSupplier supplier) {
+		ExtendedShader shader = supplier.shader().get();
+		try {
+			shader.prepare();
+			Iris.getRenderBackend().finishCompilation();
+		} catch (Throwable e) {
+			shader.close();
+			throw e;
+		}
+		return shader;
+	}
+
+	/**
+	 * Sets the pipeline to draw the foliage with through the pack on the pass: the one Iris built around the pack's
+	 * shader for the renderer's pipeline, made again around the mod's shader, as Iris makes it for its own. Iris builds
+	 * the program, ties the attributes, the uniforms and the state, and keeps the result for the next time. In Iris's
+	 * shadow pass the shader is the mod's shadow one, as Iris's is the pack's shadow one there. Where the mod has no
+	 * shader, the pack's own is drawn with, unswayed. For leaves drawn solid, the mod's solid copies, for the pipeline
+	 * Iris built for the renderer's solid one.
+	 * <p>
+	 * Iris's pass looks the pack's own shader up again as the pipeline is set, and would put it back in place of the
+	 * mod's: the lookup is answered with the mod's while it is set, and only then; see ShaderMapMixin.
+	 */
+	static void setFoliagePipeline(RenderPass pass, CompiledRenderPipeline iris, boolean solid) {
+		ExtendedShader shader = IrisApi.getInstance().isRenderingShadowPass()
+				? (solid ? shadowSolid : shadow) : (solid ? mainSolid : main);
+		if (shader == null || shader.isClosed() || !(iris instanceof FrontendRenderPipeline frontend)
+				|| !(frontend.backendRenderPipeline() instanceof IrisRenderPipeline irisPipeline)) {
+			pass.setPipeline(iris);
+			return;
+		}
+		forced = shader;
+		try {
+			pass.setPipeline(shader.override(irisPipeline.source(), frontend));
+		} finally {
+			forced = null;
+		}
+	}
+
+	/** Set only while setFoliagePipeline sets the mod's pipeline on a pass. */
+	private static ExtendedShader forced;
+
+	/** The mod's shader Iris is to use in place of the pack's for the pipeline being set, or null. */
+	public static ExtendedShader forcedShader() {
+		return forced;
+	}
+	//?} else {
+	/*/^* Links the program Iris compiled, or fails the same way Iris would for one of the pack's own. ^/
 	private static GlProgram finish(ShaderSupplier supplier) {
 		int program = supplier.id().program();
 		// 35714 is GL_LINK_STATUS.
 		if (GlStateManager.glGetProgrami(program, 35714) == 0) {
 			throw new IllegalStateException("Linking failed: " + GlStateManager.glGetProgramInfoLog(program, 32768));
 		}
-		//? >=26.3 {
-		// An Iris program binds only the blocks Iris knows by name, so the sway's are tied to points of the mod's own and
-		// bound there by the renderer as it draws; see bindSwayBlocks.
-		if (swayBinding < 0) {
-			int points = GL31.glGetInteger(GL31.GL_MAX_UNIFORM_BUFFER_BINDINGS);
-			swayBinding = points - 1;
-			interactionBinding = points - 2;
-		}
-		bindBlock(program, "iris_FoliageSway", swayBinding);
-		bindBlock(program, "iris_FoliageInteraction", interactionBinding);
-		//?}
 		return supplier.shader().get();
 	}
-
-	//? >=26.3 {
-	private static void bindBlock(int program, String name, int binding) {
-		int index = GL31.glGetUniformBlockIndex(program, name);
-		if (index != GL31.GL_INVALID_INDEX) {
-			GL31.glUniformBlockBinding(program, index, binding);
-		}
-	}
-
-	/**
-	 * The pipeline to draw the foliage with through the pack: the one Iris built around the pack's program for the
-	 * renderer's pipeline, with the mod's program in its place and the attributes tied to it, as Iris ties them -- by
-	 * name, Iris's prefixed first. Everything else is Iris's: the uniforms, their slots, the state. Built inside the pass
-	 * the first time, as Iris builds its own, and kept until the program goes. In Iris's shadow pass the program is the
-	 * mod's shadow one, as Iris's is the pack's shadow one there. Where the mod has no program, the pack's own is drawn
-	 * with, unswayed. For leaves drawn solid, the mod's solid copies, in the pipeline Iris built for the renderer's solid
-	 * one.
-	 */
-	static CompiledRenderPipeline withFoliageProgram(CompiledRenderPipeline iris, boolean solid) {
-		GlProgram program = IrisApi.getInstance().isRenderingShadowPass()
-				? (solid ? shadowSolid : shadow) : (solid ? mainSolid : main);
-		if (program == null || !(iris instanceof FrontendRenderPipeline frontend)
-				|| !(frontend.backendRenderPipeline() instanceof GlRenderPipeline irisPipeline)) {
-			return iris;
-		}
-		FrontendRenderPipeline built = WITH_FOLIAGE_PROGRAM.get(iris);
-		if (built != null) {
-			return built;
-		}
-		BackendRenderPipeline.CreateInfo original = ((GlRenderPipelineAccess) (Object) irisPipeline).getCreateInfo();
-		List<BackendRenderPipeline.CreateInfo.VertexBuffer> vertexBuffers = new ArrayList<>();
-		List<BackendRenderPipeline.CreateInfo.AttribBinding> attributes = new ArrayList<>();
-		List<VertexFormat> formats = frontend.vertexFormats();
-		for (int slot = 0; slot < formats.size(); slot++) {
-			VertexFormat format = formats.get(slot);
-			if (format == null) {
-				continue;
-			}
-			vertexBuffers.add(new BackendRenderPipeline.CreateInfo.VertexBuffer(slot, format.getVertexSize(),
-					format.getStepRate()));
-			for (VertexFormatElement element : format.getElements()) {
-				int location = GL33C.glGetAttribLocation(program.getProgramId(), "iris_" + element.name());
-				if (location == -1) {
-					location = GL33C.glGetAttribLocation(program.getProgramId(), element.name());
-				}
-				if (location != -1) {
-					attributes.add(new BackendRenderPipeline.CreateInfo.AttribBinding(slot, location, element.offset(),
-							element.format()));
-				}
-			}
-		}
-		BackendRenderPipeline.CreateInfo createInfo = new BackendRenderPipeline.CreateInfo(original.name(),
-				original.shaders(), vertexBuffers, attributes, original.uniforms(), original.pushConstantsSize(),
-				original.depthStencilState(), original.polygonMode(), original.cull(), original.colorTargetStates(),
-				original.primitiveTopology());
-		VertexArray vertexArray = VertexArray.createSource(GL.getCapabilities(), new HashSet<>()).apply(program, createInfo);
-		VERTEX_ARRAYS.add(vertexArray);
-		built = new FrontendRenderPipeline(frontend.name(),
-				new GlRenderPipeline(IrisRenderSystem.getGlDevice(), createInfo, program, vertexArray),
-				formats, frontend.uniformIndices(), frontend.uniforms(), frontend.colorTargetStates(),
-				frontend.wantsDepthTexture(), frontend.pushConstantSize());
-		WITH_FOLIAGE_PROGRAM.put(iris, built);
-		return built;
-	}
-
-	/** Binds the sway settings and the plant pushes where the mod's programs read them; see finish. */
-	static void bindSwayBlocks(GpuBuffer settings, GpuBuffer interaction) {
-		if (swayBinding < 0) {
-			return;
-		}
-		GL31.glBindBufferBase(GL31.GL_UNIFORM_BUFFER, swayBinding, ((GlBuffer) settings).handle());
-		GL31.glBindBufferBase(GL31.GL_UNIFORM_BUFFER, interactionBinding, ((GlBuffer) interaction).handle());
-	}
-	//?}
+	*///?}
 
 	private static void closePrograms() {
-		//? >=26.3 {
-		// The pipelines built around the program are let go of without closing them, which would delete the program once
-		// for each; their vertex arrays are closed here, and the program below.
-		WITH_FOLIAGE_PROGRAM.clear();
-		VERTEX_ARRAYS.forEach(VertexArray::close);
-		VERTEX_ARRAYS.clear();
-		//?}
 		closeSolidPrograms();
 		if (main != null) {
 			main.close();
@@ -796,13 +786,14 @@ public final class IrisFoliageShaders {
 			    vec4 mc2_SwayEdge;
 			    vec4 mc2_Weather;
 			};
-			#define MC2_MAX_CELLS 128
+			// The size is written out: Iris 1.12 takes the blocks apart and puts them back, and a macro defined above one
+			// is not there for it to read where the block lands.
 			layout(std140) uniform iris_FoliageInteraction {
 			    int mc2_CellCount;
 			    vec4 mc2_CellBoundsMin;
 			    vec4 mc2_CellBoundsMax;
-			    vec4 mc2_CellPosition[MC2_MAX_CELLS];
-			    vec4 mc2_CellForce[MC2_MAX_CELLS];
+			    vec4 mc2_CellPosition[128];
+			    vec4 mc2_CellForce[128];
 			};
 			""" + readSway() + """
 

@@ -207,13 +207,17 @@ final class SodiumFoliageShader {
 	private static final Map<String, String> UNIFORMS = new LinkedHashMap<>();
 	/** Those Sodium keeps in its block of globals, from 0.9. */
 	private static final Set<String> GLOBAL_UNIFORMS = Set.of("u_ProjectionMatrix", "u_ModelViewMatrix", "u_FogColor",
-			"u_EnvironmentFog", "u_RenderFog", "u_TexelSize", "u_TexCoordShrink", "u_FadePeriodInv", "u_UseRGSS");
+			"u_CameraOffset", "u_EnvironmentFog", "u_RenderFog", "u_TexelSize", "u_TexCoordShrink", "u_FadePeriodInv",
+			"u_UseRGSS");
 
 	static {
 		UNIFORMS.put("u_ProjectionMatrix", "mc2_ProjMat");
 		UNIFORMS.put("u_ModelViewMatrix", "mc2_ModelViewMat");
 		// Positions are written relative to the region, and the mod's include moves each one by nothing more.
 		UNIFORMS.put("u_RegionOffset", "mc2_ModelOffset");
+		// Sodium 0.9.4 takes the camera's offset from its block off here, as the game's own terrain shader does with its
+		// CameraOffset; the mod's regions are already placed relative to the camera.
+		UNIFORMS.put("u_CameraOffset", "vec3(0.0)");
 		UNIFORMS.put("u_RegionID", "0u");
 		// Only scales how far a texture coordinate is nudged inside its sprite, which the mod's vertices never are.
 		UNIFORMS.put("u_TexCoordShrink", "vec2(0.0)");

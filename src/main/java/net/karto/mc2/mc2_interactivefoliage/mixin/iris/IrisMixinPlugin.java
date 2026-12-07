@@ -66,6 +66,15 @@ public final class IrisMixinPlugin implements IMixinConfigPlugin {
 		mixins.add("ExtendedShaderMixin");
 		mixins.add("GlDeviceMixin");
 		*///?}
+		//? >=26.3 {
+		// Iris 1.12 refuses a program that registers its attachments after the first frame; see WorldRenderTargetsMixin.
+		// With an older Iris the foliage is left to the chunk mesh under a pack, and neither is needed. Asked by the
+		// class's file, so no class of Iris's is loaded this early.
+		if (IrisMixinPlugin.class.getClassLoader().getResource("net/irisshaders/iris/pipeline/GraphicsBackend.class") != null) {
+			mixins.add("WorldRenderTargetsMixin");
+			mixins.add("ShaderMapMixin");
+		}
+		//?}
 		//? <26.1.2 {
 		/*// Iris has no shadow render callback yet.
 		mixins.add("ShadowRendererMixin");

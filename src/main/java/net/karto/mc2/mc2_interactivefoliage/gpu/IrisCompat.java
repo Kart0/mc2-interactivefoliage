@@ -160,12 +160,16 @@ final class IrisCompat {
 
 	//? >=26.3 {
 	/**
-	 * The pipeline to draw the foliage with through the pack: Iris's, with the mod's swaying program in it; its solid one
-	 * for solid leaves.
+	 * Sets the pipeline to draw the foliage with through the pack on the pass: Iris's, with the mod's swaying shader in
+	 * it; its solid one for solid leaves.
 	 */
-	static com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline withFoliageProgram(
+	static void setFoliagePipeline(com.mojang.renderpearl.api.commands.RenderPass pass,
 			com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline iris, boolean solid) {
-		return IRIS ? IrisFoliageShaders.withFoliageProgram(iris, solid) : iris;
+		if (IRIS) {
+			IrisFoliageShaders.setFoliagePipeline(pass, iris, solid);
+		} else {
+			pass.setPipeline(iris);
+		}
 	}
 
 	/** Hands Iris the renderer's pipeline for leaves drawn solid; see IrisFoliageShaders.setUpOpaque. */
@@ -184,14 +188,6 @@ final class IrisCompat {
 	static void setTerrainPhase(boolean solid) {
 		if (IRIS) {
 			IrisFoliageShaders.setTerrainPhase(solid);
-		}
-	}
-
-	/** Binds the sway settings and the plant pushes where the mod's programs for the pack read them. */
-	static void bindSwayBlocks(com.mojang.renderpearl.api.buffers.GpuBuffer settings,
-			com.mojang.renderpearl.api.buffers.GpuBuffer interaction) {
-		if (IRIS) {
-			IrisFoliageShaders.bindSwayBlocks(settings, interaction);
 		}
 	}
 	//?} elif >=1.21.11 {
@@ -244,9 +240,9 @@ final class IrisCompat {
 
 	//? !iris && >=26.3 {
 	/*// Where the support has not been written no frame is drawn through a pack, and these are never reached.
-	static com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline withFoliageProgram(
+	static void setFoliagePipeline(com.mojang.renderpearl.api.commands.RenderPass pass,
 			com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline iris, boolean solid) {
-		return iris;
+		pass.setPipeline(iris);
 	}
 
 	static boolean hasOpaquePrograms() {
@@ -254,10 +250,6 @@ final class IrisCompat {
 	}
 
 	static void setTerrainPhase(boolean solid) {
-	}
-
-	static void bindSwayBlocks(com.mojang.renderpearl.api.buffers.GpuBuffer settings,
-			com.mojang.renderpearl.api.buffers.GpuBuffer interaction) {
 	}
 
 	static void inTerrainPhase(Runnable draw) {
