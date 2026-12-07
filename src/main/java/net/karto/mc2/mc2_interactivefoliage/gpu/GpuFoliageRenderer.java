@@ -149,6 +149,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -5537,6 +5538,10 @@ public final class GpuFoliageRenderer {
 						// A field's reach is worked out at each corner instead, the same for every block sharing it.
 						if (anchor.field) {
 							anchor.exposure = 1.0F;
+						} else if (state.getFluidState().is(FluidTags.WATER)) {
+							// Under water -- seagrass, kelp, a waterlogged plant -- the weather's wind never reaches it; the calm
+							// sway goes on, which reads as the water's current there (GitHub issue 42).
+							anchor.exposure = 0.0F;
 						}
 						// A vine goes block by block: with the leaves behind it, still against anything else, and hanging free
 						// below both; see SwayAnchor.hangVine. Any other hanging plant moves with the leaves while it literally
