@@ -120,8 +120,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 - [ ] Grass and ferns invisible near the player on PojavLauncher (Android, 26.3 Fabric with Sodium) -- wihxjie,
       GitHub issue 29. Flowers are fine. Likely the mobile GL driver; not looked at.
-- [ ] GPU mode: plants do not react to the player -- axtrough and AkselGlyholt, GitHub issue 22, a modlist
-      (pastebin). The mod behind it not found.
 
 - [ ] Stutter crossing chunk borders, GPU mode -- axtrough (GitHub issue 40, Fabric 26.3, alone with Sodium and
       Sway), ChaosMakerMLG (spark: light updates as plants turn animated, worse with LambDynamicLights or Scalable
@@ -166,6 +164,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- GPU mode: plants did not react to the player -- axtrough and AkselGlyholt, GitHub issue 22 (NeoForge 1.21.1, on
+  2.0.0). The mod list has Sable 2.0.5, so Veil, which rebuilt our shader and left the pushes' block unbound: fixed
+  by 8c57e81, in 2.2.0. Confirmed 2026-12-07 on 1.21.1 NeoForge with Sable 2.0.6, Sodium and Iris, Veil's dynamic
+  buffers on too. Owed: ask them to update to 2.2.1 or newer, and close the issue once they confirm.
 - "Foliage burst" lines in the log -- manonillusts, CurseForge 2026-10-31. Since 2.2.0 they went to the debug log
   only, which Forge and NeoForge keep for every player, measuring every burst. Now nothing is measured nor written
   anywhere unless the file mc2-foliage-timing stands in the game's folder, and then to the ordinary log. The
