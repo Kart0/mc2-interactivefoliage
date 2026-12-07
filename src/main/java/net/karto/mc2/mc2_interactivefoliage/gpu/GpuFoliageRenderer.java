@@ -1846,6 +1846,25 @@ public final class GpuFoliageRenderer {
 		}
 	}
 
+	/**
+	 * The chunk meshes over a box of blocks were asked to be built again, and the sections beside it, as vanilla takes
+	 * them. Sodium replaces the method that asks without passing it on to {@link #onSectionAsked}. Block Motion asks
+	 * this way once a block it animated is left still: the foliage, meshed while the plant was posed small, stayed
+	 * that way until something else changed in its section (a sapling out of sight until another was planted, Discord).
+	 */
+	public static void onBlocksAsked(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+		int lastX = SectionPos.blockToSectionCoord(maxX + 1);
+		int lastY = SectionPos.blockToSectionCoord(maxY + 1);
+		int lastZ = SectionPos.blockToSectionCoord(maxZ + 1);
+		for (int x = SectionPos.blockToSectionCoord(minX - 1); x <= lastX; x++) {
+			for (int y = SectionPos.blockToSectionCoord(minY - 1); y <= lastY; y++) {
+				for (int z = SectionPos.blockToSectionCoord(minZ - 1); z <= lastZ; z++) {
+					onSectionAsked(x, y, z);
+				}
+			}
+		}
+	}
+
 	/** Light arrived or changed in a section. Only sections already holding foliage care. */
 	public static void onLightChanged(int sectionX, int sectionY, int sectionZ) {
 		long key = SectionPos.asLong(sectionX, sectionY, sectionZ);
@@ -1981,7 +2000,6 @@ public final class GpuFoliageRenderer {
 		return dx * dx + dz * dz <= reach * (double) reach;
 	}
 
-	/** Queues a section to be meshed again, if it holds foliage the renderer draws. */
 	/** Queues a section a block changed in or beside: at once if it is drawn already, in its turn otherwise. */
 	private static void queueChanged(long key) {
 		if (!queueUrgent(key)) {

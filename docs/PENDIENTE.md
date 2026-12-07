@@ -129,7 +129,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       rain's wind off indoors; what still moves is the calm sway, which never read the shelter, by design. Owed, with
       the release answers: say so, and that calm sway outdoors only would be weighed only if it costs no performance
       (the shelter meshed always costs about 60 % more per section; sky light alone stills plants under any roof).
-- [ ] Saplings invisible once placed until another is placed -- kota, Discord (video and mod list). Not looked at.
 - [ ] Small dripleaf stacked past its usual height breaks its stem as it sways -- Maltshakes, GitHub issue 35
       (NeoForge 1.21, Terralith).
 - [ ] "Foliage burst" lines in the log, and two freezes while a Sable object went through leaves -- manonillusts,
@@ -167,6 +166,12 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- Saplings invisible once placed until another is placed -- kota, Discord (26.3 Fabric, with Sodium). Block Motion
+  animates a placed block through the terrain mesher, which the GPU foliage's mesh used too, and baked the plant
+  posed small; Block Motion asks for the rebuild once the block is still through setBlocksDirty, which Sodium
+  overwrites, so it never reached us. Followed now (setBlocksDirty from another mod only). Tested 2026-12-07 with
+  Block Motion 0.5.0 and Sodium 0.9.4 on 26.3. Worth telling him: Block Motion 0.5.0 crashes with Iris 1.12.3 (its
+  IrisShadowRendererMixin finds no target), not ours.
 - GPU foliage washed out with distance under Iris and Complementary -- strolbor (GitHub issue 30, 26.2 and 26.3,
   confirmed by two more), K. and Kefsa (Discord, 26.1.2). Iris declares `mc_chunkFade` as -1 in a program outside
   Sodium's chunk shaders, as our copy is; Complementary stores the fade and fogs whatever is still fading, more with
