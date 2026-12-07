@@ -163,6 +163,8 @@ public final class FoliageSettings {
 		 * Only set by editing the file.
 		 */
 		List<String> windWalls = new ArrayList<>();
+		/** The player's blacklist, in the order the screen lists it; see FoliageBlacklist. */
+		List<FoliageBlacklist.Entry> blacklist = new ArrayList<>();
 	}
 
 	private static Values values = load();
@@ -210,6 +212,15 @@ public final class FoliageSettings {
 	 */
 	public static List<String> windWalls() {
 		return Collections.unmodifiableList(values.windWalls);
+	}
+
+	/** The player's blacklist, in the order the screen lists it. */
+	public static List<FoliageBlacklist.Entry> blacklist() {
+		return Collections.unmodifiableList(values.blacklist);
+	}
+
+	public static void setBlacklist(List<FoliageBlacklist.Entry> entries) {
+		values.blacklist = new ArrayList<>(entries);
 	}
 
 	/** Whether rain and storms turn the sway into wind, sheltered by roofs and walls. */

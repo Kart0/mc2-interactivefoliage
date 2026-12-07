@@ -41,6 +41,7 @@ public class ModTemplate {
 	public static void onRegistriesReady() {
 		ModCompatRegistry.initialize();
 		SwayRemovals.initialize();
+		FoliageBlacklist.reload();
 	}
 
 	public static void onInitializeClient() {

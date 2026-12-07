@@ -95,6 +95,7 @@ import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 /*import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 *///?}
+import net.karto.mc2.mc2_interactivefoliage.FoliageBlacklist;
 import net.karto.mc2.mc2_interactivefoliage.FoliageSettings;
 import net.karto.mc2.mc2_interactivefoliage.ModTemplate;
 import net.karto.mc2.mc2_interactivefoliage.WavingWhitelist;
@@ -4816,7 +4817,46 @@ public final class GpuFoliageRenderer {
 		}
 	}
 
-	/** Has the chunk mesher mesh again every section of a column that could hold foliage. */
+	/**
+	 * The player's blacklist changed: the blocks it changed anything for are meshed again in the near sections. A block it
+	 * leaves to the chunk mesh, or gives back to the renderer, changes hands the way a whitelist group's do when the
+	 * leaves are switched off: the chunk mesh is built again first, and the renderer meshes the section again as soon as
+	 * that mesh is on screen. Further out the chunk mesh draws them either way, and pushes only reach the near ones.
+	 */
+	public static void blacklistChanged(Predicate<BlockState> changed) {
+		GpuFoliageSplit.foliageChanged();
+		Minecraft minecraft = Minecraft.getInstance();
+		ClientLevel level = minecraft.level;
+		if (!active || level == null || !GpuFoliageSplit.hasArea()) {
+			return;
+		}
+		int centreX = GpuFoliageSplit.centreX();
+		int centreZ = GpuFoliageSplit.centreZ();
+		int radius = GpuFoliageSplit.radius();
+		for (int chunkX = centreX - radius; chunkX <= centreX + radius; chunkX++) {
+			for (int chunkZ = centreZ - radius; chunkZ <= centreZ + radius; chunkZ++) {
+				LevelChunk chunk = level.getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+				if (chunk == null || !GpuFoliageSplit.isNear(chunkX, chunkZ)) {
+					continue;
+				}
+				LevelChunkSection[] sections = chunk.getSections();
+				for (int index = 0; index < sections.length; index++) {
+					if (!sections[index].maybeHas(changed)) {
+						continue;
+					}
+					int sectionY = level.getSectionYFromSectionIndex(index);
+					long key = SectionPos.asLong(chunkX, sectionY, chunkZ);
+					if (GpuFoliageSplit.isGpuReady(key)) {
+						rebuildChunkMesh(minecraft, chunkX, sectionY, chunkZ);
+						GpuFoliageSplit.remeshOnSwap(key);
+					} else {
+						DIRTY.add(key);
+					}
+				}
+			}
+		}
+	}
+
 	/**
 	 * Asks for a section's chunk mesh to be built again, by whichever route is in charge: vanilla's own, or
 	 * Sodium's, which does not follow vanilla's. Asking both costs nothing when only one is listening.
@@ -5514,6 +5554,15 @@ public final class GpuFoliageRenderer {
 							anchor.still = true;
 							anchor.steady = true;
 							anchor.exposure = 1.0F;
+						}
+						// The player's blacklist may take its animation away: it then stands still, moving with nothing but
+						// pushes, the leaves it hangs on included.
+						if (FoliageBlacklist.still(state)) {
+							anchor.waving = 0.0F;
+							anchor.still = false;
+							anchor.steady = false;
+							anchor.hangsOnLeaves = false;
+							anchor.vineOnLeaves = false;
 						}
 						if (MEASURE_TO_LOG) {
 							burstAnchorNanos += System.nanoTime() - anchorStart;

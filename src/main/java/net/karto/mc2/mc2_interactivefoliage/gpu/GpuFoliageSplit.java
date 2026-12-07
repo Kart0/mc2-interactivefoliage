@@ -6,6 +6,7 @@ import com.github.razorplay01.sway.api.SwayAPI;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.karto.mc2.mc2_interactivefoliage.FoliageBlacklist;
 import net.karto.mc2.mc2_interactivefoliage.WavingWhitelist;
 //? >=26.1.2 {
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -599,7 +600,7 @@ public final class GpuFoliageSplit {
 	/**
 	 * Whether this block is foliage the GPU renderer draws: every block Sway animates, the vanilla foliage it
 	 * registers itself plus whatever {@link net.karto.mc2.mc2_interactivefoliage.ModCompatRegistry} found, and the
-	 * blocks of the waving whitelist.
+	 * blocks of the waving whitelist, less what the player's blacklist leaves to the chunk mesh.
 	 * <p>
 	 * Resolved once and cached, because {@code isInteractive} walks Sway's registries; any thread may ask, and two
 	 * that find it gone at once both work it out the same.
@@ -615,7 +616,7 @@ public final class GpuFoliageSplit {
 			}
 			foliage = known = found;
 		}
-		return known.contains(state.getBlock());
+		return known.contains(state.getBlock()) && !FoliageBlacklist.leftToChunkMesh(state);
 	}
 
 	/**

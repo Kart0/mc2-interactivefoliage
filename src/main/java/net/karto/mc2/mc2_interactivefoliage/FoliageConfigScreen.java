@@ -91,6 +91,8 @@ public class FoliageConfigScreen extends Screen {
 		// The leaves' checkbox, under the wind.
 		rows += 1;
 		//?}
+		// The blacklist's button.
+		rows += 1;
 		return 20 + (rows - 1) * spacing + extra + (spacing + 10) + 20;
 	}
 
@@ -279,6 +281,20 @@ public class FoliageConfigScreen extends Screen {
 		updateGpuOptions();
 		updatePreset();
 		//?}
+
+		y += spacing;
+
+		// ── The player's blacklist, on a screen of its own ─────────────────────
+		this.addRenderableWidget(Button.builder(
+				Component.translatable("config.mc2_interactivefoliage.blacklist"),
+				btn -> {
+					//? >=26.2 {
+					this.minecraft.setScreenAndShow(new FoliageBlacklistScreen(this));
+					//?} else {
+					/*this.minecraft.setScreen(new FoliageBlacklistScreen(this));
+					*///?}
+				}
+		).bounds(cx - FULL_WIDTH / 2, y, FULL_WIDTH, 20).build());
 
 		y += spacing + 10;
 
