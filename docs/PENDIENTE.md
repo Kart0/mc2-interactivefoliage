@@ -1,34 +1,33 @@
 # Pending work
 
-What players have asked for and what is still owed, so nothing gets lost between versions. Source: the 82 comments on
-the CurseForge page as of 2026-10-12 (read again 2026-10-18), the GitHub issues, and what was deferred while working. Tick an item off in the
+What players have asked for and what is still owed, so nothing gets lost between versions. Source: the comments on
+the CurseForge page (read 2026-10-12, 2026-10-18 and 2026-12-06), the Discord forum #issues-problemas (2026-12-06), the GitHub issues, and what was deferred while working. Tick an item off in the
 commit that finishes it, and add the date when the list is read against the comments again.
 
 ## Where things stand
 
-2.2.0 was released on 2026-10-13 (tag `2.2.0`, on `main`; Modrinth and CurseForge): VulkanMod and Beryl on 1.21.1,
-1.21.11 and 26.1.2, Sable's sub-levels on 1.21.1, the cbbg crash on 26.3, and the light and relight work. Fabric
-Loader stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods never ship.
+2.2.1 was released on 2026-10-19 (tag `2.2.1`). Since then, unreleased: the glow split for the upcoming bloom mod
+(e70b133, on `main`, not pushed) and the ModernFix fix (08d533c, branch `hotfix-2.2.2`, tested on every loader
+2026-12-06). Neither goes out alone: the next release is one large update, out with the 26.4 port. Fabric Loader
+stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods never ship.
 
-## Next, in order
+## Next, in order (the large update, read against every source 2026-12-06)
 
-1. **Answer the players** (nothing to code):
-   - MrKiddo and the "random crashes" reports: the rain's NullPointerException was fixed in 2.1.1; ask them to update.
-   - The two cbbg reports on 26.3 (the GitHub issue, and the CurseForge user with Voxy and Polytone): fixed in 2.2.0.
-     Ask the first one for a spark profile if the stutter is still there.
-   - Unsandboxed_Dev: Farmer's Delight is supported.
-2. **A small drop of plants** (2.2.1): Regions Unexplored first, promised twice, then Oh The Biomes We've Gone,
-   Sizeable Foliage, Project: Vibrant Journeys, Cobblemon, Immersive Weathering. Block registration only; one mod can
-   go out at a time. Read the comments again first: new requests will have come in with 2.2.0.
-3. **Chunks Fade In and Chunk Animator**: one layer for both, the foliage following the chunk's animation. Promised
-   for "the next update" and asked for by the user.
-4. **Nvidium**: the jars are in `versions/`. Research first; it is the likely cause of the stutter reported on 26.3.
-5. **Colorful Lighting**, then **dynamic lights on 1.20.1 Forge**, then **Ecliptic Seasons**.
-6. What is left under "Deferred by us".
-
-Still to confirm from 2.2.0: Sable on Fabric in a launcher (only NeoForge was tested by hand), and that the test
-instances are back as wanted -- 1.21.1 Fabric and 1.21.11 Fabric were left set up for VulkanMod and Beryl (Sodium,
-Iris and Cubes Without Borders renamed to `.disabled`), and the cbbg and Nvidium jars lie untracked in `versions/`.
+1. **The ecosystem changes that break us**:
+   - The bloom mod's id is now `mc2_vbloom` (was `mc2_ubloom`): read its sources jar, follow the id and the channel
+     it answers "does this block glow" through.
+   - Real-time shadows left Polytone (gone from every version but 1.21.11) for an addon the user now maintains:
+     move the shadow layer (ShadowCasterRendererMixin and the rest) to the addon, on every version it ships for.
+   - Iris on 26.3 now runs on the game's Vulkan backend: the Iris layer from 26.3 on has to be researched again and
+     likely rewritten. Iris 1.12.0 (snapshot) already breaks the 26.3 layer (`ShaderSupplier.id()`
+     NoSuchMethodError, Mattelo01 on Discord); a player has a fix and may send it: wait for it, do it last otherwise.
+2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
+3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: issue 43 (Veil), 38 (Serene Seasons, a
+   player's patch saved in issues/), 30 (transparent foliage with Iris), the stutter reports (40, Discord, CurseForge).
+4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), the leftover
+   template recipe (36), the small dripleaf stem (35), cut vines (No Man's Land).
+5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
+6. **Release**: changelog, full build, tag, and the answers for CurseForge, GitHub and Discord.
 
 ## Small drops: plants of other mods
 
@@ -51,6 +50,11 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] Neapolitan, its strawberry bushes -- RedBlueLion, GitHub issue 31. Also asks how to make a block sway through
   the Sway API.
 - [ ] Modded foliage in general -- StayStrange, Mysticpasta1. Ask which mods when they come back.
+- [ ] Hybrid Aquatic, Hearth and Harvest, Extra Delight -- Maltshakes, CurseForge 2026-10-20.
+- [ ] Cultural Delights -- Ebaync, CurseForge 2026-11-16.
+- [ ] Bountiful Fares, Sweety's Garden -- Hikine, CurseForge 2026-10-24.
+- [ ] No Man's Land's cut vine (the last block of a swamp vine stays still) -- Hikine and VirtualVessel, CurseForge
+  2026-11-05: the Cut Vine block is not registered with the vine.
 
 ## Compatibility layers
 
@@ -77,6 +81,11 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       2.2.0. The 26.3 issue reporter (cbbg crash) runs it and sees stutter.
 - [ ] Luxium -- on the author's list.
 - [ ] Windlink -- one request; answered "maybe in the future". https://modrinth.com/mod/windlink
+- [ ] Shine (NeoForge 1.21.1, Shine 2.0.2, Sodium 0.8.13) -- akato-the-dragon, GitHub issue 41: the foliage and plants
+      glow. Not looked at.
+- [ ] Better Foliage / RLCraft-style foliage mods -- Flockofbunnies, CurseForge 2026-11-26.
+- [ ] Put A Plug In it! (PAPI) on 26.3 with the game's Vulkan backend -- Capp, Discord: GPU foliage invisible, likely
+      PAPI. Belongs with the Vulkan research of item 1 above.
 - [ ] Ashen resource pack (plant variant textures) -- Werewolf25, twice: tall grass and the variants of flowers do not
       move with it. Not answered yet.
 
@@ -105,7 +114,35 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] GPU mode: plants do not react to the player -- axtrough and AkselGlyholt, GitHub issue 22, a modlist
       (pastebin). The mod behind it not found.
 
+- [ ] Veil fails to recompile foliage_legacy: "implicit cast from float to vec2", "too much data in type
+      constructor" -- hiimrickross, GitHub issue 43 (log saved in issues/github-43-veil-log.txt). Veil is Sable's.
+- [ ] Serene Seasons: GPU foliage transparent or missing in some sections -- CptRohr, GitHub issue 38, MrScopes
+      reproduced it on NeoForge 26.1.2 and posted a patch (issues/github-38-serene-seasons-patch.txt): the tint's
+      alpha cut the plant away, and sections left with no owner after Serene Seasons' allChanged. Review it, do not
+      copy it blindly.
+- [ ] Stutter crossing chunk borders, GPU mode -- axtrough (GitHub issue 40, Fabric 26.3, alone with Sodium and
+      Sway), ChaosMakerMLG (spark: light updates as plants turn animated, worse with LambDynamicLights or Scalable
+      Lux), melcxre (CurseForge and Discord, NeoForge 1.21.1, 300+ mods, GpuFoliageRenderer.draw), Snow (Discord),
+      Bramblejack (CurseForge, 3060 Ti). The most reported problem now.
+- [ ] Wind-blocking geometry (shelter) does nothing on 1.20.1 Forge -- Emiwiiix, CurseForge 2026-11-09 and 12-03:
+      plants in a closed room still sway in the wind.
+- [ ] Saplings invisible once placed until another is placed -- kota, Discord (video and mod list). Not looked at.
+- [ ] Middle-distance visual bug with Complementary Reimagined on 26.1.2 Fabric -- K., Kefsa, Discord: foliage
+      wrong around the player under the pack; CPU mode fixes it. Likely the same as issue 30.
+- [ ] Small dripleaf stacked past its usual height breaks its stem as it sways -- Maltshakes, GitHub issue 35
+      (NeoForge 1.21, Terralith).
+- [ ] "Foliage burst" lines in the log, and two freezes while a Sable object went through leaves -- manonillusts,
+      CurseForge 2026-10-31. The log line is the mod's own timing; check whether it should be quieter.
+- [ ] Discord issue posts still open from before 2.1 (26.2 invisible grass on 2.0.0, Forge 1.20.1 crash on 2.0.0
+      without Sway, "2.0 features go crazy"): fixed since or not ours; ask to retry on the update.
+
 ## Features asked for
+
+- [ ] Wind blacklist by block or tag -- big-duckie, GitHub issue 42: seagrass sways as if in air.
+- [ ] Turn waving off for chosen blocks, and a slight blur between pixels of waving blocks -- BotLogged, GitHub
+      issue 39.
+- [ ] A block tag for the interactive blocks -- emihead, GitHub issue 36, who also found an example recipe left in
+      `data/modtemplate`: remove it.
 
 - [ ] Waving intensity below 0.5 -- itsMarkiS, GitHub issue 32: wants it subtler. The minimum is
       FoliageSettings.MIN_WAVING_INTENSITY and the screen's MIN_INTENSITY.
@@ -144,6 +181,9 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
   in the chunk mesh, still, while a pack is loaded (tested 2026-10-18). Updating Iris brings the sway back.
 - Crash on 1.20.1 Forge with Oculus when a pack's settings change -- MythicalMontie (Euphoria Patches,
   mclo.gs/f0vUufs): the shadow pass drew with the programs of the destroyed pack. Tested 2026-10-18. Not answered.
+- ModernFix's dynamic resources (1.20.1 Forge, 1.21.1 and 26.1.2 NeoForge, and its fork on 1.21.11-26.3): startup
+  twice as long and plants drawn twice or still -- Bramblejack (GitHub issue 37, CurseForge), Hikine,
+  thirsty_ramanujan521395, big-duckie. 08d533c on hotfix-2.2.2, tested 2026-12-06; out with the large update.
 - Plants drawn twice, one moving and one still, on Forge (and NeoForge) depending on the number of mods -- GitHub
   issue 34 (ItsNonya, over 42 mods), Beybok (large modpack), and likely mitzukishogunumu ("past 81 mods"). Forge
   orders the mods' model hooks by load order, which flipped with the mod count; the mod now loads after Sway.
