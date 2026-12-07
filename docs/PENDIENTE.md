@@ -25,9 +25,10 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
      for the older Polytone releases (LightShaderPatcher, no hooks: never both). Tested 2026-12-06 with and without
      Sodium on 26.2 (6.11), 26.1.2 (6.9.4) and 1.21.1 (5.3.8, foliage_legacy patched by Polytone itself): done.
      26.3's Polytone keeps them off (Vulkan).
-   - Iris on 26.3 now runs on the game's Vulkan backend: the Iris layer from 26.3 on has to be researched again and
-     likely rewritten. Iris 1.12.0 (snapshot) already breaks the 26.3 layer (`ShaderSupplier.id()`
-     NoSuchMethodError, Mattelo01 on Discord); a player has a fix and may send it: wait for it, do it last otherwise.
+   - Iris 1.12 on 26.3 (OpenGL and Vulkan backends): done for OpenGL from Mattelo01's patch (b0aeced, tested
+     2026-12-07 with Iris 1.12.3 and Sodium 0.9.4); Iris 1.11 leaves the foliage still under a pack. Left: the Vulkan
+     backend (the copies are refused there for now; the ExtendedShader.override path may work as it is), and
+     answering Mattelo01 on Discord. Polytone 6.8.6 does not run with Sodium 0.9.4: test with Polytone 6.9.0.
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
 3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: issue 43 (Veil), 38 (Serene Seasons, a
    player's patch saved in issues/), 30 (transparent foliage with Iris), the stutter reports (40, Discord, CurseForge).
