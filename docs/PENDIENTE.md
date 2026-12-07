@@ -165,9 +165,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 ## Done, for the record
 
 - Stacked small dripleaf broke its stem as it swayed -- Maltshakes, GitHub issue 35 (NeoForge 1.21.1, Terralith). Sway
-  holds every pair of a double plant at its own base; a stack of one kind is now held at its bottom and swayed as one
-  stalk. Pushes are read at the bottom pair, so touching the top does nothing: accepted by the user. Tested
-  2026-12-07 on 26.3 (calm, rain, thunder, pushes; lone dripleaf and tall plants unchanged).
+  holds every plant at its own base; any plant standing on another (also WWOO's dry grass on tall grass) is now held
+  with the whole column at the bottom plant's anchor and sways as one stalk. Pushes are read at the bottom plant, so
+  touching the top does nothing: accepted by the user. Tested 2026-12-07 on 26.3 (calm, rain, thunder, pushes; lone
+  plants, vines, cave vines and the Sway removals unchanged).
 - Saplings invisible once placed until another is placed -- kota, Discord (26.3 Fabric, with Sodium). Block Motion
   animates a placed block through the terrain mesher, which the GPU foliage's mesh used too, and baked the plant
   posed small; Block Motion asks for the rebuild once the block is still through setBlocksDirty, which Sodium

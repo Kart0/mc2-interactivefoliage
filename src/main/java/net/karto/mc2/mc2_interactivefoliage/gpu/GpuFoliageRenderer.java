@@ -6,7 +6,6 @@ import com.github.razorplay01.sway.api.SwayAPI;
 import com.github.razorplay01.sway.api.behavior.BehaviorPipeline;
 import com.github.razorplay01.sway.api.behavior.contributors.DeformationContributor;
 import com.github.razorplay01.sway.api.behavior.contributors.MultiBlockContributor;
-import com.github.razorplay01.sway.client.behavior.multiblock.DoublePlantMultiblockBehavior;
 import com.github.razorplay01.sway.client.behavior.multiblock.HangingVineMultiblockBehavior;
 import com.github.razorplay01.sway.config.SwayConfig;
 //? >=26.2 {
@@ -150,9 +149,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 //? >=1.21.1 {
@@ -325,8 +322,8 @@ public final class GpuFoliageRenderer {
 	 */
 	private static final float VINE_SPAN = 4.0F;
 	private static final float VINE_TIP_SWAY = 0.6F;
-	/** How many pairs of a stacked double plant are followed, up or down, before the stack is taken as ending there. */
-	private static final int MAX_STACKED_PAIRS = 32;
+	/** How many plants of a column are followed, up or down, before the column is taken as ending there. */
+	private static final int MAX_COLUMN_PLANTS = 16;
 
 	/**
 	 * How much of its sway a column loses per block of length, and how far that can go: a strand of
@@ -1354,6 +1351,8 @@ public final class GpuFoliageRenderer {
 	private static final class SwayAnchor {
 		/** Column length is shared by every block of a strand, so it is resolved once per anchor. */
 		private final Map<BlockPos, Integer> lengthByAnchor = new HashMap<>();
+		/** How tall a column of plants stands, by its bottom; see columnBottom. */
+		private final Map<BlockPos, Integer> columnByBottom = new HashMap<>();
 		/** Whether a strand starts on leaves, where its free part starts and how long it is, by anchor; see hangOnLeaves. */
 		private final Long2ObjectOpenHashMap<float[]> freeByAnchor = new Long2ObjectOpenHashMap<>();
 		/** Whether this is a block hanging on leaves while they wave; see hangOnLeaves. */
@@ -1378,7 +1377,7 @@ public final class GpuFoliageRenderer {
 		private boolean hanging;
 		/** How many blocks tall the plant stands, from its anchor. */
 		private int length = 1;
-		/** Whether this is a double plant stood on others of its kind, held as one stalk; see stackBottom. */
+		/** Whether this plant stands in a column of plants, held at its bottom as one stalk; see columnBottom. */
 		private boolean stacked;
 		/** How much of rain's wind reaches the plant; see WindShelter. Set once the anchor is prepared. */
 		private float exposure = 1.0F;
@@ -1421,18 +1420,9 @@ public final class GpuFoliageRenderer {
 		void prepare(BlockState state, BlockPos pos, ClientLevel level) {
 			this.level = level;
 			hanging = HangingVineMultiblockBehavior.isHangingVine(state);
-			BlockPos anchor = pos;
-			MultiBlockContributor multiblock = null;
+			MultiBlockContributor multiblock = multiblockOf(state);
+			BlockPos anchor = multiblock == null ? pos : multiblock.getAnchorPosition(pos, state);
 			BehaviorPipeline pipeline = SwayAPI.getBehaviorPipeline(state.getBlock());
-			if (pipeline != null) {
-				for (MultiBlockContributor contributor : pipeline.getMultiBlockContributors()) {
-					if (contributor.appliesTo(state)) {
-						multiblock = contributor;
-						anchor = contributor.getAnchorPosition(pos, state);
-						break;
-					}
-				}
-			}
 			deformation = null;
 			if (pipeline != null) {
 				for (DeformationContributor contributor : pipeline.getDeformationContributors()) {
@@ -1445,12 +1435,16 @@ public final class GpuFoliageRenderer {
 			deformationScale = deformation == null ? 0.0F : deformation.getDeformationScale(state, pos);
 			this.state = state;
 			this.pos = pos;
+			// A plant standing on another one -- dry grass on tall grass, a stack of small dripleaf -- is held where the plant
+			// under it is, the whole column swaying as one stalk; see columnBottom.
+			int ownLength = multiblock == null ? 1 : lengthOf(multiblock, anchor, level);
 			stacked = false;
-			int stackLength = 0;
-			if (multiblock instanceof DoublePlantMultiblockBehavior) {
-				anchor = stackBottom(anchor, state.getBlock(), level);
-				stackLength = stackLength(anchor, state.getBlock(), level);
-				stacked = stackLength > 2;
+			int columnLength = ownLength;
+			if (!hanging && standsAsPlant(state)) {
+				BlockPos bottom = columnBottom(anchor, level);
+				columnLength = columnLength(bottom, level);
+				stacked = !bottom.equals(anchor) || columnLength > ownLength;
+				anchor = bottom;
 			}
 			// Hanging plants are held at the top of their anchor block, everything else at the base -- lowered with the
 			// plant where it stands on a slab.
@@ -1460,47 +1454,82 @@ public final class GpuFoliageRenderer {
 			cellX = anchor.getX();
 			cellY = anchor.getY();
 			cellZ = anchor.getZ();
-			length = stacked ? stackLength : multiblock == null ? 1 : lengthOf(multiblock, anchor, level);
+			length = stacked ? columnLength : ownLength;
 		}
 
 		/**
-		 * The lower half at the bottom of a stack of double plants of one kind. Small dripleaf stands in such stacks where
-		 * some world generation puts it (Terralith); Sway holds each pair at its own base, so every pair leant on its own
-		 * and the stalk came apart between them (GitHub issue 35). The stack is held at its bottom instead, as one stalk.
+		 * Where the column of plants holding this one stands: the anchor of the lowest plant under it, plant on plant.
+		 * Sway holds every plant at its own base, so one standing on another -- the dry grass some world generation puts
+		 * on tall grass (WWOO), a stack of small dripleaf (Terralith, GitHub issue 35) -- leant on its own and parted from
+		 * the one under it, whose top moved away. The column is held at its bottom instead and bends as one stalk.
 		 */
-		private static BlockPos stackBottom(BlockPos anchor, Block block, ClientLevel level) {
+		private static BlockPos columnBottom(BlockPos anchor, ClientLevel level) {
 			BlockPos bottom = anchor;
-			for (int pair = 0; pair < MAX_STACKED_PAIRS
-					&& isHalf(level, bottom.below(), block, DoubleBlockHalf.UPPER)
-					&& isHalf(level, bottom.below(2), block, DoubleBlockHalf.LOWER); pair++) {
-				bottom = bottom.below(2);
+			for (int plant = 0; plant < MAX_COLUMN_PLANTS; plant++) {
+				BlockPos under = standingAnchor(bottom.below(), level);
+				if (under == null) {
+					break;
+				}
+				bottom = under;
 			}
 			return bottom;
 		}
 
-		/** How many blocks tall a stack of double plants stands, from its bottom; see stackBottom. */
-		private int stackLength(BlockPos bottom, Block block, ClientLevel level) {
-			Integer cached = lengthByAnchor.get(bottom);
+		/** How many blocks tall a column of plants stands, from its bottom; see columnBottom. */
+		private int columnLength(BlockPos bottom, ClientLevel level) {
+			Integer cached = columnByBottom.get(bottom);
 			if (cached != null) {
 				return cached;
 			}
 			int value = 0;
 			BlockPos cursor = bottom;
-			while (value < MAX_STACKED_PAIRS * 2 && isHalf(level, cursor, block, DoubleBlockHalf.LOWER)
-					&& isHalf(level, cursor.above(), block, DoubleBlockHalf.UPPER)) {
-				value += 2;
-				cursor = cursor.above(2);
+			for (int plant = 0; plant < MAX_COLUMN_PLANTS; plant++) {
+				if (!cursor.equals(standingAnchor(cursor, level))) {
+					break;
+				}
+				MultiBlockContributor multiblock = multiblockOf(SnowRealMagicCompat.plantAt(level, cursor));
+				int plantLength = multiblock == null ? 1 : lengthOf(multiblock, cursor, level);
+				value += plantLength;
+				cursor = cursor.above(plantLength);
 			}
-			value = Math.max(value, 2);
-			lengthByAnchor.put(bottom.immutable(), value);
+			value = Math.max(value, 1);
+			columnByBottom.put(bottom.immutable(), value);
 			return value;
 		}
 
-		/** Whether this half of a double plant of this kind stands here, inside Snow! Real Magic's snow or not. */
-		private static boolean isHalf(ClientLevel level, BlockPos pos, Block block, DoubleBlockHalf half) {
+		/** Where Sway holds the plant standing here, or null where no plant stands on its own; see standsAsPlant. */
+		private static BlockPos standingAnchor(BlockPos pos, ClientLevel level) {
+			// A plant's lower half may stand inside Snow! Real Magic's snow.
 			BlockState found = SnowRealMagicCompat.plantAt(level, pos);
-			return found.is(block) && found.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
-					&& found.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == half;
+			if (!standsAsPlant(found)) {
+				return null;
+			}
+			MultiBlockContributor multiblock = multiblockOf(found);
+			return multiblock == null ? pos : multiblock.getAnchorPosition(pos, found);
+		}
+
+		/**
+		 * Whether a block is a plant standing on its own: foliage the renderer sways from its base, not leaves, a field, a
+		 * block resting on leaves, a vine or anything hanging, which all follow rules of their own.
+		 */
+		private static boolean standsAsPlant(BlockState state) {
+			Block block = state.getBlock();
+			return GpuFoliageSplit.isFoliage(state) && !(block instanceof LeavesBlock)
+					&& !HangingVineMultiblockBehavior.isHangingVine(state) && !WavingWhitelist.wavesAsField(block)
+					&& !WavingWhitelist.restsOnLeaves(block) && !WavingWhitelist.followsLeaves(block);
+		}
+
+		/** Sway's multiblock topology for a block, or null for a plant of one block. */
+		private static MultiBlockContributor multiblockOf(BlockState state) {
+			BehaviorPipeline pipeline = SwayAPI.getBehaviorPipeline(state.getBlock());
+			if (pipeline != null) {
+				for (MultiBlockContributor contributor : pipeline.getMultiBlockContributors()) {
+					if (contributor.appliesTo(state)) {
+						return contributor;
+					}
+				}
+			}
+			return null;
 		}
 
 		/**
@@ -1535,7 +1564,7 @@ public final class GpuFoliageRenderer {
 				return 0.0F;
 			}
 			if (stacked) {
-				// Sway's own curve over the whole stack, where it would start again at every pair.
+				// Sway's own curve over the whole column, where it would start again at every plant in it.
 				float progress = (pos.getY() - cellY + localY) / length;
 				return progress > 0.05F ? progress * progress * deformationScale : 0.0F;
 			}
