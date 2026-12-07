@@ -59,7 +59,7 @@ vec3 mc2_subLevelBend(vec3 pos, float swayCell, float swayWeights, float gameTim
     vec4 weights = mc2_unpackWeights(swayWeights);
     float headOn = mc2_Weather.x * weights.z * (1.0 - min(length(mc2_SubLevelWind), 1.0));
     if (headOn > 0.0) {
-        float reach = weights.x * MC2_SWAY_STRENGTH * mc2_SwayIntensity * mix(1.0, MC2_STORM_STRENGTH, mc2_Weather.y);
+        float reach = weights.x * MC2_SWAY_STRENGTH * mix(1.0, MC2_STORM_STRENGTH, mc2_Weather.y);
         // Every vertex of a plant carries the same cell, so the plant shakes as one, and no two alike. A tree's
         // leaves and what hangs on them go by where the vertex is instead, as they sway: the corners neighbouring
         // leaves share move together, and the leaves never part.

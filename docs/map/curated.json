@@ -136,7 +136,7 @@
     {"id": "wind", "label": "Rain wind & shelter", "group": "motion", "kind": "component",
      "files": ["gpu/WindShelter.java"],
      "summary": "Rain replaces the calm sway with a west wind with gusts (sway.glsl). WindShelter bakes each plant's exposure (roofs, upwind walls) into 4 bits of SwayWeights while meshing.",
-     "details": ["Weather reaches the shader in the FoliageSway block (>=1.21.11) or as a loose uniform (legacy).", "Tuning constants live in sway.glsl (MC2_WIND_LEAN etc.)."]},
+     "details": ["Weather reaches the shader in the FoliageSway block (>=1.21.11) or as a loose uniform (legacy).", "Tuning constants live in sway.glsl (MC2_WIND_LEAN etc.).", "The waving intensity slider (0.1 to 2.0) scales the calm sway only: the wind, and its head-on buffet on a sub-level, blow as at 1.0 whatever it is set to, or with the calm sway off (GitHub issue 32)."]},
 
     {"id": "settings", "label": "Settings & screen", "group": "motion", "kind": "component",
      "files": ["FoliageSettings.java", "FoliageConfigScreen.java", "platform/fabric/FabricModMenuIntegration.java", "platform/fabric/FoliageKeyBindings.java", "platform/neoforge/NeoforgeKeyBindings.java", "platform/forge/ForgeKeyBindings.java"],

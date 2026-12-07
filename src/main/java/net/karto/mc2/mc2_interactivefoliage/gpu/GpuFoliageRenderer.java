@@ -4148,11 +4148,11 @@ public final class GpuFoliageRenderer {
 	}
 
 	/**
-	 * How strongly plants sway: the waving foliage slider while the calm sway is on, and a fixed strength otherwise, so
-	 * the weather wind blows just as well with the calm sway switched off.
+	 * How strongly plants sway in calm weather: the waving foliage slider. The shaders leave the weather wind out of it,
+	 * so it blows the same however subtle the sway is set, or with the sway switched off.
 	 */
 	private static float swayIntensity() {
-		return FoliageSettings.wavingFoliage() ? FoliageSettings.wavingIntensity() : FoliageSettings.DEFAULT_WAVING_INTENSITY;
+		return FoliageSettings.wavingIntensity();
 	}
 
 	/** 1 while plants sway in calm weather, 0 while they stand still until the weather wind moves them. */

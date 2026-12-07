@@ -32,7 +32,7 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
 3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: the stutter reports (40, Discord,
    CurseForge).
-4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), cut vines
+4. **Small requests**: wind blacklist (42), turning waving off per block (39), cut vines
    (No Man's Land).
 5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
 6. **Release**: changelog, full build, tag, and the answers for CurseForge, GitHub and Discord.
@@ -142,8 +142,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] A block tag for the interactive blocks -- emihead, GitHub issue 36. (The example recipe found in
       `data/modtemplate` is gone, with the rest of the template's data generation.)
 
-- [ ] Waving intensity below 0.5 -- itsMarkiS, GitHub issue 32: wants it subtler. The minimum is
-      FoliageSettings.MIN_WAVING_INTENSITY and the screen's MIN_INTENSITY.
 
 - [ ] Blacklist by block state -- Baronman: for example snowy grass still while plain grass waves.
 - [ ] Interactive leaves -- Bora, for mods like Passable Foliage. Answered "probably not".
@@ -164,6 +162,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- Waving intensity below 0.5 -- itsMarkiS, GitHub issue 32. The slider now goes down to 0.1, and scales the calm
+  sway only: the weather wind blows as at 1.0 whatever it is set to (the user's call: whoever turns the wind on wants
+  it to blow). Shaders compiled offline (26.3, 1.21.11-26.2, 1.21.1, 1.20.1); tested 2026-12-07 on 26.3, with a pack
+  too.
 - The template's example recipe in `data/modtemplate` -- emihead, GitHub issue 36: removed with the empty Fabric data
   generator, the generated folders and the build wiring behind them (2026-12-07). The block tag asked in the same
   issue stays open under "Features asked for".

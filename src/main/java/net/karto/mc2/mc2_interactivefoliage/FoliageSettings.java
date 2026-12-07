@@ -22,7 +22,8 @@ import java.util.List;
  */
 public final class FoliageSettings {
 
-	public static final float MIN_WAVING_INTENSITY = 0.5F;
+	/** Low enough for a barely there sway (GitHub issue 32); none at all is the waving switch's job. */
+	public static final float MIN_WAVING_INTENSITY = 0.1F;
 	public static final float DEFAULT_WAVING_INTENSITY = 1.0F;
 	public static final float MAX_WAVING_INTENSITY = 2.0F;
 

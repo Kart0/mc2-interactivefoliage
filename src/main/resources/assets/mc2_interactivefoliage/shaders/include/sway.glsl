@@ -8,7 +8,7 @@
 // mc2_FoliageInteraction: int mc2_CellCount; vec4 mc2_CellBoundsMin; vec4 mc2_CellBoundsMax;
 //                         vec4 mc2_CellPosition[MC2_MAX_CELLS]; vec4 mc2_CellForce[MC2_MAX_CELLS];
 //
-// SwayIntensity multiplies MC2_SWAY_STRENGTH, from 0.5 to 2.0, for the calm sway and the weather wind alike; CalmSway
+// SwayIntensity multiplies the calm sway, from 0.1 to 2.0; the weather wind blows as at 1.0 whatever it is. CalmSway
 // is 1 while plants sway in calm weather and 0 while they stand still until the weather wind moves them. SwayEdge is the edge of the area the renderer draws,
 // relative to the camera: x and y its lowest x and z, z and w its highest. Weather is the level's rain in x and its
 // thunder in y, each from 0 to 1 and eased in and out by the game; z how far from the camera it blows, in blocks,
@@ -32,8 +32,8 @@ const float MC2_LEAVES_WAVE = 0.20;
 
 // ---- Rain's wind -------------------------------------------------------------------------------------------------
 // While it rains the calm sway gives way to a wind blowing west, the way the clouds drift. Every amount below is in
-// units of the calm sway's reach -- the player's intensity times MC2_SWAY_STRENGTH, on a plant's freest vertex -- so
-// the slider scales the wind as it does the sway. Raising the lean or the storm makes plants reach further out of their
+// units of a plant's reach -- MC2_SWAY_STRENGTH on its freest vertex -- and the slider leaves them alone: whoever
+// turns the weather wind on wants it to blow, however subtle the calm sway is set. Raising the lean or the storm makes plants reach further out of their
 // sections; GpuFoliageRenderer.SWAY_MARGIN has to grow with them, or plants at the edge of the screen get culled.
 const vec2 MC2_WIND_DIRECTION = vec2(-1.0, 0.0);
 // How far a plant leans downwind, and how much of that lean comes and goes with the gusts: at 0.4 a plant leans 60%
@@ -179,7 +179,7 @@ vec2 mc2_wind(vec3 world, float phase, float gameTime, float reach, float shake)
 // in xy, and the wind's own part of it in zw.
 vec4 mc2_motion(vec3 world, float phase, float gameTime, float reach, float shake, float calmShare, float exposure,
                 vec3 easeAt) {
-    vec2 sway = vec2(sin(phase), cos(phase * 1.3) * 0.7) * reach * shake * mc2_CalmSway * calmShare;
+    vec2 sway = vec2(sin(phase), cos(phase * 1.3) * 0.7) * reach * mc2_SwayIntensity * shake * mc2_CalmSway * calmShare;
     // The game eases rain in and out over a few seconds, and the sway turns into the wind along with it -- as far as
     // the wind reaches the plant: under a roof or behind a wall it keeps its calm sway.
     float rain = mc2_Weather.x * exposure
@@ -223,7 +223,7 @@ vec3 mc2_sway(vec3 pos, vec3 modelOffset, ivec3 cameraBlockPos, vec3 cameraOffse
     // Every vertex of a plant reads the same force, so the whole plant calms together.
     float calm = smoothstep(0.0, MC2_PUSH_FOR_CALM, length(force));
     // How far this vertex may sway at all, and how much of its shaking a push leaves it.
-    float reach = weights.x * MC2_SWAY_STRENGTH * mc2_SwayIntensity * mc2_edgeEase(easeAt);
+    float reach = weights.x * MC2_SWAY_STRENGTH * mc2_edgeEase(easeAt);
     // A steady block never calms: the blocks hanging on the leaves are pushed, and calming them alone would part them
     // from the leaves, which nothing pushes.
     float shake = steady > 0.5 ? 1.0 : mix(1.0, MC2_PUSHED_SWAY, calm);
@@ -234,7 +234,7 @@ vec3 mc2_sway(vec3 pos, vec3 modelOffset, ivec3 cameraBlockPos, vec3 cameraOffse
     if (hanging) {
         // Where it hangs its own sway is nothing, and it moves exactly as the leaf beside it.
         vec3 atVertex = pos - 0.5;
-        float leafReach = MC2_LEAVES_WAVE * leafWaves * MC2_SWAY_STRENGTH * mc2_SwayIntensity * mc2_edgeEase(atVertex);
+        float leafReach = MC2_LEAVES_WAVE * leafWaves * MC2_SWAY_STRENGTH * mc2_edgeEase(atVertex);
         vec4 leafMotion = mc2_motion(world, phase, gameTime, leafReach, 1.0, 1.0, exposure, atVertex);
         offset += leafMotion.xy;
         wind += leafMotion.zw;

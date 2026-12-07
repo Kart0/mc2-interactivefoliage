@@ -25,7 +25,7 @@ uniform vec3 ChunkOffset;
 uniform int FogShape;
 uniform float GameTime;
 
-// Settings the player changes in game. SwayIntensity multiplies SWAY_STRENGTH, from 0.5 to 2.0.
+// Settings the player changes in game. SwayIntensity multiplies the calm sway, from 0.1 to 2.0; not the wind.
 uniform float SwayIntensity;
 // 1 while plants sway in calm weather, 0 while they stand still until the weather wind moves them.
 uniform float CalmSway;
@@ -178,7 +178,7 @@ vec2 wind(vec3 world, float phase, float reach, float shake) {
 
 // The calm sway and rain's wind of a vertex that may sway this far, in xy; the wind's part of it in zw. See sway.glsl.
 vec4 motion(vec3 world, float phase, float reach, float shake, float calmShare, float exposure, vec3 easeAt) {
-    vec2 sway = vec2(sin(phase), cos(phase * 1.3) * 0.7) * reach * shake * CalmSway * calmShare;
+    vec2 sway = vec2(sin(phase), cos(phase * 1.3) * 0.7) * reach * SwayIntensity * shake * CalmSway * calmShare;
     float rain = Weather.x * exposure * (1.0 - smoothstep(Weather.z - Weather.w, Weather.z, length(easeAt.xz + 0.5)));
     vec2 windOffset = rain > 0.0 ? wind(world, phase, reach, shake) * rain : vec2(0.0);
     return vec4(mix(sway, vec2(0.0), rain) + windOffset, windOffset);
@@ -211,7 +211,7 @@ void main() {
     // The leaves ease where each vertex is, so blocks that touch never part. See sway.glsl.
     vec3 easeAt = steady > 0.5 && !hanging ? pos - 0.5 : cell;
     float calm = smoothstep(0.0, PUSH_FOR_CALM, length(force));
-    float reach = weights.x * SWAY_STRENGTH * SwayIntensity * edgeEase(easeAt);
+    float reach = weights.x * SWAY_STRENGTH * edgeEase(easeAt);
     // A steady block never calms, so what hangs on the leaves stays on them while pushed. See sway.glsl.
     float shake = steady > 0.5 ? 1.0 : mix(1.0, PUSHED_SWAY, calm);
     vec2 push = force * weights.y * INTERACT_STRENGTH;
@@ -220,7 +220,7 @@ void main() {
     vec2 windOffset = moved.zw;
     if (hanging) {
         vec3 atVertex = pos - 0.5;
-        float leafReach = LEAVES_WAVE * leafWaves * SWAY_STRENGTH * SwayIntensity * edgeEase(atVertex);
+        float leafReach = LEAVES_WAVE * leafWaves * SWAY_STRENGTH * edgeEase(atVertex);
         vec4 leafMoved = motion(world, phase, leafReach, 1.0, 1.0, exposure, atVertex);
         offset += leafMoved.xy;
         windOffset += leafMoved.zw;
@@ -233,7 +233,7 @@ void main() {
     if (mc2_SubLevelDown != vec3(0.0)) {
         float headOn = Weather.x * weights.z * (1.0 - min(length(mc2_SubLevelWind), 1.0));
         if (headOn > 0.0) {
-            float buffetReach = weights.x * SWAY_STRENGTH * SwayIntensity * mix(1.0, STORM_STRENGTH, Weather.y);
+            float buffetReach = weights.x * SWAY_STRENGTH * mix(1.0, STORM_STRENGTH, Weather.y);
             // A tree's leaves go by where the vertex is, so the corners they share move together; see sublevel.glsl.
             float buffetPhase = steady > 0.5 ? (world.x + world.y + world.z) * SWAY_SCALE * 4.0 : SwayCell * 0.37;
             vec2 buffet = vec2(sin(buffetPhase + GameTime * FLUTTER_SPEED), sin(buffetPhase * 1.3 + GameTime * TUG_SPEED));
