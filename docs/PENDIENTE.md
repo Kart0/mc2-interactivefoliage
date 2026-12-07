@@ -125,7 +125,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       Lux), melcxre (CurseForge and Discord, NeoForge 1.21.1, 300+ mods, GpuFoliageRenderer.draw), Snow (Discord),
       Bramblejack (CurseForge, 3060 Ti). The most reported problem now.
 - [ ] Wind-blocking geometry (shelter) does nothing on 1.20.1 Forge -- Emiwiiix, CurseForge 2026-11-09 and 12-03:
-      plants in a closed room still sway in the wind.
+      plants in a closed room still sway in the wind. Not a bug: tested 2026-12-07 on Forge 1.20.1, the shelter holds
+      rain's wind off indoors; what still moves is the calm sway, which never read the shelter, by design. Owed, with
+      the release answers: say so, and that calm sway outdoors only would be weighed only if it costs no performance
+      (the shelter meshed always costs about 60 % more per section; sky light alone stills plants under any roof).
 - [ ] Saplings invisible once placed until another is placed -- kota, Discord (video and mod list). Not looked at.
 - [ ] Small dripleaf stacked past its usual height breaks its stem as it sways -- Maltshakes, GitHub issue 35
       (NeoForge 1.21, Terralith).
