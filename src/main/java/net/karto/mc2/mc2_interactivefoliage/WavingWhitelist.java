@@ -315,6 +315,10 @@ public final class WavingWhitelist {
 		follow(
 				"biomesoplenty:willow_vine"
 		);
+		// No Man's Land: a sheared vine's tip, which hangs at the bottom of a vine strand.
+		follow(
+				"nomansland:cut_vine"
+		);
 	}
 
 	// ==================================================================

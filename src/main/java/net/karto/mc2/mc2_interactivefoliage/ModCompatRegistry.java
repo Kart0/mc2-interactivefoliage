@@ -305,7 +305,9 @@ public class ModCompatRegistry {
 		);
 
 		registerHanging(
-				"nomansland:beard_moss"
+				"nomansland:beard_moss",
+				// The tip a vine keeps once sheared, a block of its own: it hangs from the vine above as part of it.
+				"nomansland:cut_vine"
 		);
 	}
 
