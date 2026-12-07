@@ -30,8 +30,8 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
      pack. Without a pack the GPU foliage already ran on Vulkan. Left: answering Mattelo01 and Capp on Discord;
      Polytone 6.8.6 does not run with Sodium 0.9.4: test with Polytone 6.9.0.
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
-3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: 30 (transparent foliage with Iris),
-   the stutter reports (40, Discord, CurseForge).
+3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: the stutter reports (40, Discord,
+   CurseForge).
 4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), the leftover
    template recipe (36), the small dripleaf stem (35), cut vines (No Man's Land).
 5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
@@ -115,8 +115,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] Stutter on 26.3 with Nvidium, C2ME and AsyncParticles -- GitHub issue, same report as the cbbg crash. Ask for a
       spark profile on 2.2.0.
 
-- [ ] Leaves and foliage half transparent with Iris and Complementary, 26.2 and 26.3 -- strolbor, GitHub issue 30,
-      confirmed by two more. Gone without the mod. Not looked at yet.
 - [ ] Grass and ferns invisible near the player on PojavLauncher (Android, 26.3 Fabric with Sodium) -- wihxjie,
       GitHub issue 29. Flowers are fine. Likely the mobile GL driver; not looked at.
 - [ ] GPU mode: plants do not react to the player -- axtrough and AkselGlyholt, GitHub issue 22, a modlist
@@ -129,8 +127,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] Wind-blocking geometry (shelter) does nothing on 1.20.1 Forge -- Emiwiiix, CurseForge 2026-11-09 and 12-03:
       plants in a closed room still sway in the wind.
 - [ ] Saplings invisible once placed until another is placed -- kota, Discord (video and mod list). Not looked at.
-- [ ] Middle-distance visual bug with Complementary Reimagined on 26.1.2 Fabric -- K., Kefsa, Discord: foliage
-      wrong around the player under the pack; CPU mode fixes it. Likely the same as issue 30.
 - [ ] Small dripleaf stacked past its usual height breaks its stem as it sways -- Maltshakes, GitHub issue 35
       (NeoForge 1.21, Terralith).
 - [ ] "Foliage burst" lines in the log, and two freezes while a Sable object went through leaves -- manonillusts,
@@ -168,6 +164,12 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- GPU foliage washed out with distance under Iris and Complementary -- strolbor (GitHub issue 30, 26.2 and 26.3,
+  confirmed by two more), K. and Kefsa (Discord, 26.1.2). Iris declares `mc_chunkFade` as -1 in a program outside
+  Sodium's chunk shaders, as our copy is; Complementary stores the fade and fogs whatever is still fading, more with
+  distance, so the foliage past a chunk and a half went to the fog's colour. The copy now reads 1 (Iris prints the
+  constant as `-1.0f`). Tested 2026-12-07 on 26.2: GPU and CPU alike under Complementary, BSL and every other pack
+  the user has.
 - Serene Seasons: GPU foliage invisible near the player with biome blend off -- CptRohr, GitHub issue 38, reproduced
   by MrScopes. Its grass and leaf colours carry no alpha; from 26.1.2 the block renderer multiplies the tint's alpha
   into the vertex, so the plant was cut away. The colour is made opaque as Sodium does. The player's patch also

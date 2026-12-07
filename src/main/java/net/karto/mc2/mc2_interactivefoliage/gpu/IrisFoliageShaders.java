@@ -98,6 +98,12 @@ public final class IrisFoliageShaders {
 	private static final Pattern POSITION_INPUT = Pattern.compile("\\bin\\s+vec3\\s+iris_Position\\s*;");
 	private static final Pattern POSITION = Pattern.compile("\\biris_Position\\b");
 	private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void\\s*)?\\)");
+	/**
+	 * The fade Iris gives a program outside Sodium's chunk shaders; see withChunkShown. Iris writes it out again once it has
+	 * parsed the program, as {@code -1.0f}.
+	 */
+	private static final Pattern CHUNK_FADE =
+			Pattern.compile("\\bconst\\s+float\\s+mc_chunkFade\\s*=\\s*-\\s*1(?:\\.0*)?[fF]?\\s*;");
 	/** What the pack reads in place of its position: the same position, moved. */
 	private static final String SWAYED_POSITION = "mc2_swayedPosition";
 
@@ -752,6 +758,17 @@ public final class IrisFoliageShaders {
 				"in vec3 iris_Position;\nvec3 " + SWAYED_POSITION + ";");
 		patched = MAIN.matcher(patched).replaceFirst("void mc2_packMain()");
 		return patched + "\n" + SWAY_SHADER;
+	}
+
+	/**
+	 * The chunk's fade-in as a chunk already in view. Iris hands a program outside Sodium's chunk shaders -- as this copy
+	 * is -- a fade of -1, where Sodium's chunks read 1 once they are in. Complementary keeps the fade in a buffer and
+	 * fogs anything still fading toward the sky's colour, the more the farther away; at -1 the foliage it drew past a
+	 * chunk and a half was washed out to the fog's colour (GitHub issue 30). Packs that never read it are left as they
+	 * were, and so is an Iris that declares no fade.
+	 */
+	public static String withChunkShown(String source) {
+		return CHUNK_FADE.matcher(source).replaceAll("const float mc_chunkFade = 1.0;");
 	}
 
 	private static int count(Pattern pattern, String text) {

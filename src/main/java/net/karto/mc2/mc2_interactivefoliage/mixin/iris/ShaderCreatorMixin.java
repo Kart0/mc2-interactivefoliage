@@ -64,8 +64,9 @@ public abstract class ShaderCreatorMixin {
 		}
 		// Iris may cache what it translated and hand the same map out again, so the change goes into a copy.
 		Map<PatchShaderType, String> patched = new EnumMap<>(PatchShaderType.class);
-		patched.putAll(translated);
-		patched.put(PatchShaderType.VERTEX, IrisFoliageShaders.patchVertex(translated.get(PatchShaderType.VERTEX)));
+		translated.forEach((type, source) -> patched.put(type,
+				source == null ? null : IrisFoliageShaders.withChunkShown(source)));
+		patched.put(PatchShaderType.VERTEX, IrisFoliageShaders.patchVertex(patched.get(PatchShaderType.VERTEX)));
 		return patched;
 	}
 }

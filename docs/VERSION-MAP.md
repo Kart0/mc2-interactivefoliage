@@ -266,6 +266,7 @@ Iris and Oculus: the foliage drawn through a shader pack's own programs, swaying
   - Links: reaches iris-shaders
 - **IrisFoliageShaders**: Per pack, builds copies of the pack's programs (terrain cutout, shadow cutout; also solid terrain and solid shadow, for Fast leaves) through Iris's own createShader/createShadowShader, with sway.glsl spliced into the translated vertex shader (iris_Position replaced).
   - ShaderCreatorMixin redirects TransformPatcher.patchVanilla only while building (26.3 adds a Set<String> textureOverrides parameter).
+  - Every stage of the copy gets mc_chunkFade = 1: Iris declares -1 outside Sodium's chunk shaders, and Complementary fogs anything still fading (GitHub issue 30).
   - Meshes with the block ids the pack expects (BlockSensitiveBufferBuilder.beginBlock) in Iris's terrain format plus the two sway values.
   - A new pack or none: deactivate and re-mesh.
   - Pitfall: IrisMixinPlugin.getMixins must return nothing without Iris: Mixin never asks shouldApplyMixin for companion mixins (a laptop without Iris crashed on this).
