@@ -53,7 +53,7 @@
     {"id": "draw-pass", "label": "Own render pass", "group": "core", "kind": "path", "versions": [">=1.21.11", "<26.3"],
      "files": ["gpu/GpuFoliageRenderer.java"],
      "summary": "1.21.11 to 26.2: RenderPipelines, compiled by the game, drawn in a render pass the mod opens itself right after the opaque terrain.",
-     "details": ["draw(LevelRenderState) from the loader's opaque-terrain event; submitDraws writes the region transforms and draws.", "From 26.2 depth is reversed, and uniforms are bind group layouts.", "Untitled bloom mod (mod id mc2_ubloom, Fabric 1.21.11 for now): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_ubloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips. Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. Tested 2026-10-22."]},
+     "details": ["draw(LevelRenderState) from the loader's opaque-terrain event; submitDraws writes the region transforms and draws.", "From 26.2 depth is reversed, and uniforms are bind group layouts.", "MC2 - Vanilla Bloom (mod id mc2_vbloom, Fabric 1.21.11 for now; was mc2_ubloom before its release): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_vbloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips (ForeignDrawCapture.NOT_GLOWING_SUFFIX). Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. A changed mod id fails silently: the split just never turns on. Tested with 1.0.0 on 2026-12-06."]},
 
     {"id": "draw-split", "label": "Prepare / draw split", "group": "core", "kind": "path", "versions": [">=26.3"],
      "files": ["gpu/GpuFoliageRenderer.java", "mixin/LevelPassMixin.java"],
@@ -231,6 +231,9 @@
 
     {"id": "embeddium", "label": "Embeddium", "group": "external", "kind": "mod", "loaders": ["forge"], "versions": ["<1.21.1"],
      "summary": "Forge 1.20.1's Sodium port (Sodium 0.5 classes). The renderer button is greyed out on GPU with it; far foliage stays still (accepted)."},
+
+    {"id": "vanilla-bloom", "label": "MC2 - Vanilla Bloom", "group": "external", "kind": "mod", "loaders": ["fabric"], "versions": [">=1.21.11", "<26.1.2"],
+     "summary": "The user's own bloom mod (mc2_vbloom): a glow only around what gives off light. Copies other mods' block-atlas render passes onto its emission buffer, except those whose label ends in \", not glowing\", and shares a Predicate<BlockState> \"does it glow\" through Fabric's ObjectShare. Steps aside under a shader pack."},
 
     {"id": "sodium", "label": "Sodium", "group": "external", "kind": "mod",
      "summary": "Owns chunk meshing and drawing when installed. Versions: 0.5 (1.20.1), 0.8 (1.21.1, 1.21.11), 0.9.2 (26.1.2+).",
@@ -492,6 +495,7 @@
   "edges": [
     ["renderer", "draw-legacy", "draws through"],
     ["renderer", "draw-pass", "draws through"],
+    ["draw-pass", "vanilla-bloom", "splits its glowing sections for"],
     ["renderer", "draw-split", "draws through"],
     ["renderer", "near-area", "owns"],
     ["draw-split", "level-pass", "draws from"],

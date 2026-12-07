@@ -951,15 +951,15 @@ public final class GpuFoliageRenderer {
 	private static boolean collectedSplit;
 
 	/**
-	 * An upcoming bloom mod (mod id mc2_ubloom, untitled yet) gives off a glow around what gives off light, and copies
-	 * every draw another mod makes with the block atlas onto its emission buffer: with the foliage, every blade of grass
-	 * near the player, for the odd plant that glows. With Bloom installed, the sections holding a plant that gives off light (a firefly bush) are drawn in a
-	 * render pass of their own, under this label, and the rest under {@link #PLAIN_PASS_LABEL}: Bloom copies no pass whose
-	 * label ends in ", not glowing". Drawn the same either way; without Bloom nothing is split.
+	 * MC2 - Vanilla Bloom (mod id mc2_vbloom) gives off a glow around what gives off light, and copies every draw another
+	 * mod makes with the block atlas onto its emission buffer: with the foliage, every blade of grass near the player, for
+	 * the odd plant that glows. With Bloom installed, the sections holding a plant that gives off light (a firefly bush)
+	 * are drawn in a render pass of their own, under this label, and the rest under {@link #PLAIN_PASS_LABEL}: Bloom
+	 * copies no pass whose label ends in ", not glowing". Drawn the same either way; without Bloom nothing is split.
 	 */
 	public static final String GLOW_PASS_LABEL = "MC2 foliage, glowing";
 	public static final String PLAIN_PASS_LABEL = "MC2 foliage, not glowing";
-	private static final boolean BLOOM = ModTemplate.xplat().isModLoaded("mc2_ubloom");
+	private static final boolean BLOOM = ModTemplate.xplat().isModLoaded("mc2_vbloom");
 	/** Regions with at least one draw this frame, in the order their draws were queued. */
 	private static final List<Region> DRAWN = new ArrayList<>();
 
@@ -4512,7 +4512,7 @@ public final class GpuFoliageRenderer {
 	}
 
 	/** The key Bloom shares its "does this block glow" answer under. */
-	private static final String BLOOM_GLOWING_BLOCK = "mc2_ubloom:glowing_block";
+	private static final String BLOOM_GLOWING_BLOCK = "mc2_vbloom:glowing_block";
 	private static boolean bloomAsked;
 	private static java.util.function.Predicate<BlockState> bloomGlowing;
 

@@ -191,7 +191,7 @@
    "details": [
     "draw(LevelRenderState) from the loader's opaque-terrain event; submitDraws writes the region transforms and draws.",
     "From 26.2 depth is reversed, and uniforms are bind group layouts.",
-    "Untitled bloom mod (mod id mc2_ubloom, Fabric 1.21.11 for now): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_ubloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips. Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. Tested 2026-10-22."
+    "MC2 - Vanilla Bloom (mod id mc2_vbloom, Fabric 1.21.11 for now; was mc2_ubloom before its release): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_vbloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips (ForeignDrawCapture.NOT_GLOWING_SUFFIX). Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. A changed mod id fails silently: the split just never turns on. Tested with 1.0.0 on 2026-12-06."
    ],
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
@@ -961,6 +961,21 @@
     "<1.21.1"
    ],
    "summary": "Forge 1.20.1's Sodium port (Sodium 0.5 classes). The renderer button is greyed out on GPU with it; far foliage stays still (accepted).",
+   "fileInfo": {}
+  },
+  {
+   "id": "vanilla-bloom",
+   "label": "MC2 - Vanilla Bloom",
+   "group": "external",
+   "kind": "mod",
+   "loaders": [
+    "fabric"
+   ],
+   "versions": [
+    ">=1.21.11",
+    "<26.1.2"
+   ],
+   "summary": "The user's own bloom mod (mc2_vbloom): a glow only around what gives off light. Copies other mods' block-atlas render passes onto its emission buffer, except those whose label ends in \", not glowing\", and shares a Predicate<BlockState> \"does it glow\" through Fabric's ObjectShare. Steps aside under a shader pack.",
    "fileInfo": {}
   },
   {
@@ -1891,6 +1906,11 @@
    "source": "renderer",
    "target": "draw-pass",
    "label": "draws through"
+  },
+  {
+   "source": "draw-pass",
+   "target": "vanilla-bloom",
+   "label": "splits its glowing sections for"
   },
   {
    "source": "renderer",
