@@ -146,7 +146,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5680,
+     "lines": 5743,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -171,7 +171,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5680,
+     "lines": 5743,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -197,7 +197,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5680,
+     "lines": 5743,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -232,7 +232,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5680,
+     "lines": 5743,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -258,7 +258,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5680,
+     "lines": 5743,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -452,7 +452,8 @@
    "summary": "Required. Decides which blocks are interactive, how they are pushed (BehaviorPipeline, contributors), and deforms them itself in CPU mode.",
    "details": [
     "Modrinth ids per version are in stonecutter.properties.toml (deps.sway).",
-    "Fabric: deforms in FRAPI emitBlockQuads. NeoForge/Forge: deforms in the model, the mod's wrapper sits inside it (NeoForge) or outside it (Forge)."
+    "Fabric: deforms in FRAPI emitBlockQuads. NeoForge/Forge: deforms in the model, the mod's wrapper sits inside it (NeoForge) or outside it (Forge).",
+    "The GPU mesher takes each plant's anchor and length from Sway's MultiBlockContributor, except for a stack of one double plant (small dripleaf under Terralith): Sway holds each pair at its own base, the mesher the whole stack at its bottom, with Sway's quadratic push curve over the whole length (SwayAnchor.stackBottom). A push is read at the bottom pair only, so touching the top does nothing: accepted (GitHub issue 35)."
    ],
    "pitfalls": [
     "Never modify Sway and do not contact its author (user's rule)."
@@ -2901,7 +2902,7 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5680,
+   "lines": 5743,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {

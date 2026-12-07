@@ -33,7 +33,7 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: the stutter reports (40, Discord,
    CurseForge).
 4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), the leftover
-   template recipe (36), the small dripleaf stem (35), cut vines (No Man's Land).
+   template recipe (36), cut vines (No Man's Land).
 5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
 6. **Release**: changelog, full build, tag, and the answers for CurseForge, GitHub and Discord.
 
@@ -129,8 +129,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       rain's wind off indoors; what still moves is the calm sway, which never read the shelter, by design. Owed, with
       the release answers: say so, and that calm sway outdoors only would be weighed only if it costs no performance
       (the shelter meshed always costs about 60 % more per section; sky light alone stills plants under any roof).
-- [ ] Small dripleaf stacked past its usual height breaks its stem as it sways -- Maltshakes, GitHub issue 35
-      (NeoForge 1.21, Terralith).
 - [ ] "Foliage burst" lines in the log, and two freezes while a Sable object went through leaves -- manonillusts,
       CurseForge 2026-10-31. The log line is the mod's own timing; check whether it should be quieter.
 - [ ] Discord issue posts still open from before 2.1 (26.2 invisible grass on 2.0.0, Forge 1.20.1 crash on 2.0.0
@@ -166,6 +164,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- Stacked small dripleaf broke its stem as it swayed -- Maltshakes, GitHub issue 35 (NeoForge 1.21.1, Terralith). Sway
+  holds every pair of a double plant at its own base; a stack of one kind is now held at its bottom and swayed as one
+  stalk. Pushes are read at the bottom pair, so touching the top does nothing: accepted by the user. Tested
+  2026-12-07 on 26.3 (calm, rain, thunder, pushes; lone dripleaf and tall plants unchanged).
 - Saplings invisible once placed until another is placed -- kota, Discord (26.3 Fabric, with Sodium). Block Motion
   animates a placed block through the terrain mesher, which the GPU foliage's mesh used too, and baked the plant
   posed small; Block Motion asks for the rebuild once the block is still through setBlocksDirty, which Sodium
