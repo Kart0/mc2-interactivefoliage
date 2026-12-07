@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -180,6 +181,12 @@ final class WindShelter {
 					int bx = x + dx;
 					int by = y + dy;
 					int bz = z + dz;
+					// Water takes the wind off: a tree's leaves under the sea stay out of it, and those at its surface
+					// take less of it the more water is around the corner, as seagrass does (GitHub issue 42).
+					if (level.getFluidState(cursor.set(bx, by, bz)).is(FluidTags.WATER)) {
+						counted++;
+						continue;
+					}
 					if (stopsWind(bx, by, bz)) {
 						continue;
 					}
