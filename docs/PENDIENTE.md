@@ -16,8 +16,12 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 1. **The ecosystem changes that break us**:
    - The bloom mod's id is now `mc2_vbloom` (was `mc2_ubloom`): read its sources jar, follow the id and the channel
      it answers "does this block glow" through.
-   - Real-time shadows left Polytone (gone from every version but 1.21.11) for an addon the user now maintains:
-     move the shadow layer (ShadowCasterRendererMixin and the rest) to the addon, on every version it ships for.
+   - Real-time shadows left Polytone (gone from every version but 1.21.11) for the Polytone Shadows addon the user
+     maintains: done for 26.2 (PolyShadowsCasterMixin, tested 2026-12-06 with 0.4.3), ready for 26.1.2 and 1.21.1;
+     test each as the addon ships for it, and 26.3 once it exists there (the renderer draws otherwise on 26.3).
+   - Polytone reworked its coloured lights (LightShaderPatcher is gone from 1.21.1 5.3.x, 26.1.2 6.9.x, 26.2 6.11):
+     the GPU foliage is not tinted by them any more. Research the new code and redo PolytoneColoredLight. 26.3's
+     Polytone keeps them off (Vulkan).
    - Iris on 26.3 now runs on the game's Vulkan backend: the Iris layer from 26.3 on has to be researched again and
      likely rewritten. Iris 1.12.0 (snapshot) already breaks the 26.3 layer (`ShaderSupplier.id()`
      NoSuchMethodError, Mattelo01 on Discord); a player has a fix and may send it: wait for it, do it last otherwise.

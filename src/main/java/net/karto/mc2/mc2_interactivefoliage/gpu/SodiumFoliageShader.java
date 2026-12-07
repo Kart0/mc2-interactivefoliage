@@ -19,11 +19,10 @@ import net.karto.mc2.mc2_interactivefoliage.ModTemplate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
-//? <26.2 {
-/*import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-*///?} else {
+//? >=26.2 {
 import java.io.IOException;
 import java.io.Reader;
 import java.util.Optional;
@@ -336,8 +335,16 @@ final class SodiumFoliageShader {
 		if (built == null) {
 			ModTemplate.LOGGER.warn("Sodium's chunk shaders in use can't be read by the GPU foliage renderer; foliage near "
 					+ "the player is drawn with the terrain's shaders, which may not match a resource pack's look");
+			return null;
 		}
-		return built;
+		// Through the game's preprocessor last, as every shader it loads: mods hand their part in there -- Respackopts a
+		// resource pack's options, in place of its config_supplier line -- and the copy has nothing left to import.
+		return String.join("", new com.mojang.blaze3d.preprocessor.GlslPreprocessor() {
+			@Override
+			public String applyImport(boolean relative, String path) {
+				return null;
+			}
+		}.process(built));
 	};
 	*///?}
 
@@ -459,7 +466,12 @@ final class SodiumFoliageShader {
 	//?} else {
 	/*/^* As {@link TerrainFoliageShader#usable}: compiled once after each resource reload, and the answer kept. ^/
 	static boolean usable(RenderPipeline pipeline) {
-		return available() && RenderSystem.getDevice().precompilePipeline(pipeline, SOURCE).isValid();
+		if (!available()) {
+			return false;
+		}
+		// What a resource pack hands Sodium's chunk shaders through Polytone goes to the copy as well.
+		PolytoneSodiumInputs.shareWith(SHADER, SHADER_OPAQUE);
+		return RenderSystem.getDevice().precompilePipeline(pipeline, SOURCE).isValid();
 	}
 	*///?}
 
@@ -483,7 +495,7 @@ final class SodiumFoliageShader {
 
 	private static String vertex(boolean cutout) {
 		String name = shaderName(OPAQUE_VERTEX);
-		String raw = read(name);
+		String raw = patchedByPolytone(read(name));
 		//? >=26.3 {
 		String additions = ADDITIONS_SOURCE;
 		//?} else {
@@ -504,7 +516,7 @@ final class SodiumFoliageShader {
 
 	private static String fragment(boolean cutout) {
 		String name = shaderName(OPAQUE_FRAGMENT);
-		String raw = read(name);
+		String raw = patchedByPolytone(read(name));
 		Set<String> included = new HashSet<>();
 		String expanded = raw == null ? null : expand(raw, name, null, included);
 		return expanded == null ? null : adapt(expanded, included.contains(GLOBALS), cutout);
@@ -519,9 +531,10 @@ final class SodiumFoliageShader {
 		StringBuilder out = new StringBuilder();
 		while (matcher.find()) {
 			String name = imported(matcher, from);
+			String role = sodiumRole(name);
 			String replacement = "";
-			if (included.add(name) && !name.equals(GLOBALS)) {
-				if (name.equals(CHUNK_VERTEX) && vertexInputs != null) {
+			if (included.add(role) && !role.equals(GLOBALS)) {
+				if (role.equals(CHUNK_VERTEX) && vertexInputs != null) {
 					//? >=26.3 {
 					// Written out as well: on 26.3 the copy is handed to the compiler whole, with nothing left to include.
 					replacement = expand(vertexInputs, name, null, included);
@@ -546,15 +559,102 @@ final class SodiumFoliageShader {
 	}
 
 	/**
+	 * Polytone's hand on Sodium's chunk shaders, which it changes as the game loads them, and so do the mods that patch
+	 * shaders through it (Polytone Shadows): the copy is never loaded that way, so each file is handed over as Sodium's
+	 * are, as read, before its imports are written out -- those mods follow the imports themselves to decide what goes
+	 * in, and decide otherwise on a file already written out. A resource pack's shaders count on what goes in. Polytone's
+	 * code lands after the version line, where adapt shares any block of the game's it declares. Without Polytone, or
+	 * with one that has no such hand, the file is left as it is.
+	 */
+	private static String patchedByPolytone(String source) {
+		if (POLYTONE_PATCH == null || source == null) {
+			return source;
+		}
+		try {
+			String patched = (String) POLYTONE_PATCH.invokeExact(source);
+			return patched != null ? patched : source;
+		} catch (Throwable e) {
+			ModTemplate.LOGGER.warn("Polytone could not patch the GPU foliage's copy of Sodium's shaders", e);
+			return source;
+		}
+	}
+
+	private static final MethodHandle POLYTONE_PATCH = findPolytonePatch();
+
+	private static MethodHandle findPolytonePatch() {
+		if (!ModTemplate.xplat().isModLoaded("polytone")) {
+			return null;
+		}
+		try {
+			return MethodHandles.publicLookup().findStatic(
+					Class.forName("net.mehvahdjukaar.polytone.content.shaders.PolytoneRenderHooks", false,
+							SodiumFoliageShader.class.getClassLoader()),
+					"patchSodiumChunkShader", MethodType.methodType(String.class, String.class));
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Sodium's include of that name, where a resource pack keeps its own copy of it: the shaders of a pack that has to
+	 * load without Sodium as well import Sodium's includes from a folder named sodium under their own namespace.
+	 */
+	private static String sodiumRole(String name) {
+		for (String sodium : new String[] {CHUNK_VERTEX, GLOBALS}) {
+			String file = sodium.substring(sodium.lastIndexOf('/') + 1);
+			if (name.equals(sodium) || name.endsWith(":sodium/" + file) || name.endsWith("/sodium/" + file)) {
+				return sodium;
+			}
+		}
+		return name;
+	}
+
+	/** The game's uniform blocks the copy declares itself, as a pack's shader may import them again. */
+	private static final Pattern GAME_BLOCK = Pattern.compile(
+			"\\blayout\\s*\\(\\s*std140\\s*\\)\\s*uniform\\s+(Globals|DynamicTransforms|Projection|Fog)\\s*\\{([^}]*)\\}\\s*;");
+	private static final Pattern BLOCK_MEMBER = Pattern.compile("\\b\\w+\\s+(\\w+)\\s*;");
+
+	/**
+	 * The game's uniform blocks a pack's shader imports, which the copy already declares under names of its own: each
+	 * left out, and its members' names led to the copy's. A program may not hold a block twice. A pack reading them
+	 * under Sodium already keeps Sodium's names apart from them, so leading them on is safe there; null if a member is
+	 * not one the copy has.
+	 */
+	private static String withGameBlocksShared(String body) {
+		Matcher block = GAME_BLOCK.matcher(body);
+		StringBuilder out = new StringBuilder();
+		while (block.find()) {
+			StringBuilder renames = new StringBuilder("\n");
+			Matcher member = BLOCK_MEMBER.matcher(block.group(2));
+			while (member.find()) {
+				String name = member.group(1);
+				if (!GAME_UNIFORMS.contains(" mc2_" + name + ";")) {
+					return null;
+				}
+				renames.append("#define ").append(name).append(" mc2_").append(name).append('\n');
+			}
+			block.appendReplacement(out, Matcher.quoteReplacement(renames.toString()));
+		}
+		block.appendTail(out);
+		return out.toString();
+	}
+
+	/**
 	 * Sodium's defines and the game's uniform blocks after the version line, and Sodium's uniforms pointed at them: each
 	 * one declared loose, and every one its block of globals held where that block was imported and left out.
+	 * <p>
+	 * The imports were written out whole, and the game's own includes start with a version line, which its preprocessor
+	 * drops on import: so are they here, past the first.
 	 */
 	private static String adapt(String source, boolean globalsLeftOut, boolean cutout) {
 		Matcher version = VERSION.matcher(source);
 		if (!version.find()) {
 			return null;
 		}
-		String body = source.substring(version.end());
+		String body = withGameBlocksShared(VERSION.matcher(source.substring(version.end())).replaceAll(""));
+		if (body == null) {
+			return null;
+		}
 		StringBuilder header = new StringBuilder(version.group());
 		for (String define : DEFINES) {
 			// The solid copy goes without the alpha test, as Sodium's solid pass does: a define of its own from Sodium 0.9,

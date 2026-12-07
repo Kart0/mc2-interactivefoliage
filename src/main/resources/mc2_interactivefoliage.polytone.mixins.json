@@ -10,6 +10,7 @@
   "mixins": [],
   "client": [
     "ShadowMapRendererMixin",
-    "ShadowCasterRendererMixin"
+    "ShadowCasterRendererMixin",
+    "PolyShadowsCasterMixin"
   ]
 }

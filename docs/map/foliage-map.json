@@ -145,7 +145,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5619,
+     "lines": 5635,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -170,7 +170,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5619,
+     "lines": 5635,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -196,7 +196,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5619,
+     "lines": 5635,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -231,7 +231,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5619,
+     "lines": 5635,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -257,7 +257,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5619,
+     "lines": 5635,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -916,8 +916,13 @@
    "versions": [
     ">=1.21.11"
    ],
+   "pitfalls": [
+    "The copy must get what Sodium's own program gets from the game before it compiles, or a pack's shader runs disconnected from its data. Found with Vanilla Custom Shading on 26.2 (2026-12-06), the foliage near black: (1) Polytone's patch, PolytoneRenderHooks.patchSodiumChunkShader, on each raw file as read, before its imports are written out -- Polytone Shadows follows the imports to decide what goes in, and on an expanded file it declared another PolyShadow block than the pack (link error); (2) the game's GlslPreprocessor last, where Respackopts puts the pack's options in place of //include respackopts:config_supplier; (3) Polytone's shader modifiers (assets/sodium/polytone/shader_modifiers/...: the pack's options, rain, wetness as uniform blocks), which Polytone binds by the pipeline's shader name: PolytoneSodiumInputs leads the copy's names to Sodium's entry in Polytone.SHADER_UNIFORMS.byShader every frame. Missing, the pack read zeros: block brightness near 0.",
+    "A pack that loads without Sodium keeps copies of Sodium's includes under its own namespace (mc2:sodium/chunk_vertex.glsl): included by role (sodiumRole), not by exact name. It may also import the game's includes, which start with #version (dropped past the first, as GlslPreprocessor does) and declare Globals and the rest, which the copy declares itself: left out, their member names #defined to the copy's (withGameBlocksShared). Diagnose by dumping the copy as compiled next to getShaderManager().getShader(sodium:blocks/block_layer_opaque) and diffing: the code was identical, the inputs were not."
+   ],
    "files": [
-    "gpu/SodiumFoliageShader.java"
+    "gpu/SodiumFoliageShader.java",
+    "gpu/PolytoneSodiumInputs.java"
    ],
    "summary": "Draws foliage with a copy of Sodium's own chunk shaders (sodium:blocks/block_layer_opaque, or a pack's), adapted to the mod's vertices and uniforms.",
    "details": [
@@ -930,8 +935,13 @@
    "fileInfo": {
     "gpu/SodiumFoliageShader.java": {
      "kind": "java",
-     "lines": 630,
+     "lines": 730,
      "guard": "//? >=1.21.11 {"
+    },
+    "gpu/PolytoneSodiumInputs.java": {
+     "kind": "java",
+     "lines": 69,
+     "guard": "//? >=1.21.11 && <26.3 {"
     }
    }
   },
@@ -1161,11 +1171,13 @@
    "files": [
     "mixin/polytone/ShadowMapRendererMixin.java",
     "mixin/polytone/ShadowCasterRendererMixin.java",
+    "mixin/polytone/PolyShadowsCasterMixin.java",
     "mixin/polytone/PolytoneMixinPlugin.java"
    ],
    "summary": "Draws the GPU foliage into Polytone's shadow map once its terrain is in it, before the entities. Targets by name, not compiled against Polytone; the method is render or renderShadowMap depending on the release.",
    "details": [
     "Config is required:false and gated by PolytoneMixinPlugin; excluded from the jar on 1.20.1 and 26.3.",
+    "Polytone dropped real-time shadows (1.21.1 from 5.3.0, 26.1.2 from 6.9.0, 26.2 from 6.10.0; 1.21.11's abandoned 6.6.0 keeps the old ShadowMapRenderer) for the Polytone Shadows addon (polytone_shadows, net.mehvahdjukaar.polyshadows), maintained by the user, out for 26.1.2 and 26.2 and planned for 1.21.1 and 26.3. PolyShadowsCasterMixin draws the foliage at the glDisable that ends both ShadowCasterRenderer.render and redrawEntitiesOnReusedMap: after the static depth copy a reused map keeps, with the entities, so the shadow sways every frame. On a reused map it draws from renderedCamPos with lightProj x lightView (drawPolytoneShadow with a from position). The 1.21.1 signature is written after Polytone 5.1.3's, the addon not being out there. Tested 2026-12-06 on 26.2 with addon 0.4.3 and Polytone 6.11.0.",
     "Polytone 5.1.3 (1.21.1), 6.8.1 (26.1.2) and 6.9.1 (26.2) moved the map to content.shaders.shadow: a static ShadowCasterRenderer.render is handed the ShadowMap, and ShadowMapSettings moved with it. ShadowCasterRendererMixin injects at the same renderEntities() call, takes the map as a @Coerce Object argument and reads shadowMatrix(), colorTextureView() and depthTextureView() by name. Both mixins are listed; each applies where its class exists.",
     "Tested 2026-10-18 on 26.1.2, 26.2 and 1.21.1. On 1.21.1 with Sodium no cut-out cross plant casts into the map, the game's torches and the foliage's grass alike, while leaves and full blocks do: Polytone 5.1.3's own, since the foliage is drawn into the shadow framebuffer every frame."
    ],
@@ -1178,6 +1190,11 @@
     "mixin/polytone/ShadowCasterRendererMixin.java": {
      "kind": "java",
      "lines": 78,
+     "guard": "//? >=1.21.1 && <26.3 {"
+    },
+    "mixin/polytone/PolyShadowsCasterMixin.java": {
+     "kind": "java",
+     "lines": 120,
      "guard": "//? >=1.21.1 && <26.3 {"
     },
     "mixin/polytone/PolytoneMixinPlugin.java": {
@@ -2814,6 +2831,7 @@
    "plugin": "net.karto.mc2.mc2_interactivefoliage.mixin.polytone.PolytoneMixinPlugin",
    "required": false,
    "mixins": [
+    "PolyShadowsCasterMixin",
     "ShadowCasterRendererMixin",
     "ShadowMapRendererMixin"
    ]
@@ -2867,7 +2885,7 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5619,
+   "lines": 5635,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {
@@ -2900,6 +2918,11 @@
    "lines": 116,
    "guard": ""
   },
+  "gpu/PolytoneSodiumInputs.java": {
+   "kind": "java",
+   "lines": 69,
+   "guard": "//? >=1.21.11 && <26.3 {"
+  },
   "gpu/SableBridge.java": {
    "kind": "java",
    "lines": 161,
@@ -2922,7 +2945,7 @@
   },
   "gpu/SodiumFoliageShader.java": {
    "kind": "java",
-   "lines": 630,
+   "lines": 730,
    "guard": "//? >=1.21.11 {"
   },
   "gpu/SubLevelFoliageShader.java": {
@@ -3024,6 +3047,11 @@
    "kind": "java",
    "lines": 64,
    "guard": "//? forge {"
+  },
+  "mixin/polytone/PolyShadowsCasterMixin.java": {
+   "kind": "java",
+   "lines": 120,
+   "guard": "//? >=1.21.1 && <26.3 {"
   },
   "mixin/polytone/PolytoneMixinPlugin.java": {
    "kind": "java",

@@ -2485,20 +2485,36 @@ public final class GpuFoliageRenderer {
 	//? >=1.21.11 {
 	public static void drawPolytoneShadow(Matrix4f shadowMatrix, GpuTextureView color,
 			GpuTextureView depth) {
+		drawPolytoneShadow(null, shadowMatrix, color, depth);
+	}
 	//?} else {
 	/*// Before 1.21.11 Polytone leaves its shadow map bound while it draws into it, so the foliage goes wherever it is.
 	public static void drawPolytoneShadow(Matrix4f shadowMatrix) {
+		drawPolytoneShadow(null, shadowMatrix);
+	}
+	*///?}
+
+	/**
+	 * The same, seen from where the map was drawn from rather than from the camera: Polytone Shadows reuses its map for
+	 * a few frames and draws what moves into it again every frame, relative to the camera the map was drawn for. The
+	 * matrix is then the one the map was drawn with. Null for the camera.
+	 */
+	//? >=1.21.11 {
+	public static void drawPolytoneShadow(Vec3 from, Matrix4f shadowMatrix, GpuTextureView color,
+			GpuTextureView depth) {
+	//?} else {
+	/*public static void drawPolytoneShadow(Vec3 from, Matrix4f shadowMatrix) {
 	*///?}
 		Minecraft minecraft = Minecraft.getInstance();
 		if (!active || meshedForShaderPack || minecraft.level == null) {
 			return;
 		}
 		//? >=26.2 {
-		Vec3 camera = minecraft.gameRenderer.mainCamera().position();
+		Vec3 camera = from != null ? from : minecraft.gameRenderer.mainCamera().position();
 		//?} elif >=1.21.11 {
-		/*Vec3 camera = minecraft.gameRenderer.getMainCamera().position();
+		/*Vec3 camera = from != null ? from : minecraft.gameRenderer.getMainCamera().position();
 		*///?} else {
-		/*Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+		/*Vec3 camera = from != null ? from : minecraft.gameRenderer.getMainCamera().getPosition();
 		*///?}
 		if (collectDraws(null, null)) {
 			// The whole of the sun's transform is in the projection, so the view is left as none at all.
