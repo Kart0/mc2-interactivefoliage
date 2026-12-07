@@ -19,9 +19,11 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
    - Real-time shadows left Polytone (gone from every version but 1.21.11) for the Polytone Shadows addon the user
      maintains: done for 26.2 (PolyShadowsCasterMixin, tested 2026-12-06 with 0.4.3), ready for 26.1.2 and 1.21.1;
      test each as the addon ships for it, and 26.3 once it exists there (the renderer draws otherwise on 26.3).
-   - Polytone reworked its coloured lights (LightShaderPatcher is gone from 1.21.1 5.3.x, 26.1.2 6.9.x, 26.2 6.11):
-     the GPU foliage is not tinted by them any more. Research the new code and redo PolytoneColoredLight. 26.3's
-     Polytone keeps them off (Vulkan).
+   - Polytone reworked its coloured lights (LightShaderPatcher gone from 1.21.1 5.3.x, 26.1.2 6.9.x, 26.2 6.11; its
+     PolytoneRenderHooks.patchSodiumChunkShader now holds them): the Sodium copy gets them through the same hand as
+     everything else (2d21ea5), tested on 26.2 with Sodium 2026-12-06, GPU and CPU alike. PolytoneColoredLight stays
+     for the older Polytone releases (LightShaderPatcher, no hooks: never both). Still to test: 26.1.2 (6.9.4), 1.21.1
+     (5.3.8, foliage_legacy), and without Sodium. 26.3's Polytone keeps them off (Vulkan).
    - Iris on 26.3 now runs on the game's Vulkan backend: the Iris layer from 26.3 on has to be researched again and
      likely rewritten. Iris 1.12.0 (snapshot) already breaks the 26.3 layer (`ShaderSupplier.id()`
      NoSuchMethodError, Mattelo01 on Discord); a player has a fix and may send it: wait for it, do it last otherwise.
