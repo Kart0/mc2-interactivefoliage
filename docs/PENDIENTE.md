@@ -30,8 +30,8 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
      pack. Without a pack the GPU foliage already ran on Vulkan. Left: answering Mattelo01 and Capp on Discord;
      Polytone 6.8.6 does not run with Sodium 0.9.4: test with Polytone 6.9.0.
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
-3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: 38 (Serene Seasons, a
-   player's patch saved in issues/), 30 (transparent foliage with Iris), the stutter reports (40, Discord, CurseForge).
+3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: 30 (transparent foliage with Iris),
+   the stutter reports (40, Discord, CurseForge).
 4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), the leftover
    template recipe (36), the small dripleaf stem (35), cut vines (No Man's Land).
 5. **Compatibility layers and plant mods** the user picks for the update; the rest stays for small drops after it.
@@ -122,10 +122,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] GPU mode: plants do not react to the player -- axtrough and AkselGlyholt, GitHub issue 22, a modlist
       (pastebin). The mod behind it not found.
 
-- [ ] Serene Seasons: GPU foliage transparent or missing in some sections -- CptRohr, GitHub issue 38, MrScopes
-      reproduced it on NeoForge 26.1.2 and posted a patch (issues/github-38-serene-seasons-patch.txt): the tint's
-      alpha cut the plant away, and sections left with no owner after Serene Seasons' allChanged. Review it, do not
-      copy it blindly.
 - [ ] Stutter crossing chunk borders, GPU mode -- axtrough (GitHub issue 40, Fabric 26.3, alone with Sodium and
       Sway), ChaosMakerMLG (spark: light updates as plants turn animated, worse with LambDynamicLights or Scalable
       Lux), melcxre (CurseForge and Discord, NeoForge 1.21.1, 300+ mods, GpuFoliageRenderer.draw), Snow (Discord),
@@ -172,6 +168,12 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- Serene Seasons: GPU foliage invisible near the player with biome blend off -- CptRohr, GitHub issue 38, reproduced
+  by MrScopes. Its grass and leaf colours carry no alpha; from 26.1.2 the block renderer multiplies the tint's alpha
+  into the vertex, so the plant was cut away. The colour is made opaque as Sodium does. The player's patch also
+  handed "orphaned" sections back on a timer: left out, no cause shown and it would fight the takeover after each
+  sub-season's allChanged. Tested 2026-12-07 with Serene Seasons 26.1.2.0.4 (0.6 to 0.8 overflow the stack in
+  single player on their own, in MixinBiomeClient.onHasPrecipitation).
 - Veil (Sable's, 1.21.1) failed to recompile foliage_legacy once its dynamic buffers were on -- hiimrickross, GitHub
   issue 43. Veil's GLSL processor rewrites the shader and dropped the brackets of the WIND_DIRECTION macro (a choice),
   so `.y` bound to one branch; now a function. Veil 4.3.2 and 4.5.2 alike; tested 2026-12-07 with

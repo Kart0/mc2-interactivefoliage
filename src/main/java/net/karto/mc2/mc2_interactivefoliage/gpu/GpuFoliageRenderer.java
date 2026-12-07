@@ -5518,9 +5518,27 @@ public final class GpuFoliageRenderer {
 			int stride = vertexBytes + WEIGHT_BYTES;
 			int meshBase = meshVertices.position();
 			ByteBuffer data = MemoryUtil.memAlloc(vertexCount * stride);
+			// From 26.1.2 the block renderer multiplies a block's tint into the vertex colour alpha and all, and a tint may
+			// come with none: Serene Seasons' grass and leaf colours do, which the game hands on as they are with biome
+			// blend off (GitHub issue 38). The foliage shaders multiply that alpha into the texture's before the cut-out test, so
+			// the plant was cut away whole. Sodium makes every tint opaque, and vanilla's blended tint is too: the colour
+			// is made opaque here the same way. The colour's alpha is its fourth byte.
+			//? >=26.2 {
+			VertexFormatElement colour = expected.getElement(DefaultVertexFormat.COLOR_SEMANTIC_NAME);
+			int alphaOffset = colour == null ? -1 : colour.offset() + 3;
+			//?} elif >=26.1.2 {
+			/*int alphaOffset = expected.contains(VertexFormatElement.COLOR)
+					? expected.getOffset(VertexFormatElement.COLOR) + 3 : -1;
+			*///?} else {
+			/*// Before 26.1.2 the block renderer writes every vertex opaque, whatever the tint.
+			int alphaOffset = -1;
+			*///?}
 			for (int vertex = 0; vertex < vertexCount; vertex++) {
 				data.put(vertex * stride, meshVertices, meshBase + vertex * vertexBytes, vertexBytes);
 				data.put(vertex * stride + vertexBytes, weightScratch, vertex * WEIGHT_BYTES, WEIGHT_BYTES);
+				if (alphaOffset >= 0) {
+					data.put(vertex * stride + alphaOffset, (byte) 0xFF);
+				}
 			}
 			Section section = new Section(key, origin, data, vertexCount, vertexCount - cutoutVertices, stride);
 			section.animatedSprites = SECTION_SPRITES.isEmpty() ? null
