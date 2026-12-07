@@ -5198,9 +5198,23 @@ public final class GpuFoliageRenderer {
 	 */
 	private static void rebuild(Minecraft minecraft, ClientLevel level, long key) {
 		boolean wasSkipping = meshedForShaderPack ? IrisVertexExtension.allow() : IrisVertexExtension.begin();
+		// The light of every block is asked for again by each face and corner around it, as smooth lighting reads it:
+		// kept for the section, as the game's own section compiler keeps it. Without it each read went to the level's
+		// light, and with LambDynamicLights adding its own to each, meshing a section as it came near took up to 12 ms
+		// on the render thread. The cache is per thread, and emptied at the end.
+		//? >=26.1.2 {
+		net.minecraft.client.renderer.block.BlockModelLighter.enableCaching();
+		//?} else {
+		/*ModelBlockRenderer.enableCaching();
+		*///?}
 		try {
 			meshSection(minecraft, level, key);
 		} finally {
+			//? >=26.1.2 {
+			net.minecraft.client.renderer.block.BlockModelLighter.clearCache();
+			//?} else {
+			/*ModelBlockRenderer.clearCache();
+			*///?}
 			IrisVertexExtension.end(wasSkipping);
 		}
 	}
