@@ -293,6 +293,19 @@ public final class WavingWhitelist {
 				"sweety_garden:wood_anemone",
 				"sweety_garden:wood_sorrel"
 		);
+		// Sizeable Foliage: one block draws a whole big bush and the blocks around it are empty parts, so they wave
+		// without Sway pushing them. The part is listed for the top a grown big bush draws from the block over it, which
+		// stands on the bush and so sways with it as one column.
+		add(Group.GENERAL,
+				"sizeable_foliage:big_bush",
+				"sizeable_foliage:big_bush_part",
+				"sizeable_foliage:big_sweet_berry_bush",
+				"sizeable_foliage:big_rose_bush",
+				"sizeable_foliage:big_lilac_bush",
+				"sizeable_foliage:big_peony_bush",
+				"sizeable_foliage:big_crimson_roots",
+				"sizeable_foliage:big_warped_roots"
+		);
 	}
 
 	// ==================================================================

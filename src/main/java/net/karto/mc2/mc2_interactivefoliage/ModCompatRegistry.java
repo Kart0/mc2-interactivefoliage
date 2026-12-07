@@ -44,6 +44,7 @@ public class ModCompatRegistry {
 		registerSereneShrubbery();
 		registerNoMansLand();
 		registerSweetysGarden();
+		registerSizeableFoliage();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -332,6 +333,25 @@ public class ModCompatRegistry {
 		);
 		// Its petal-like ground covers wave without Sway, as vanilla's pink petals do: see WavingWhitelist. Its passion
 		// flower is left alone: flat panes against a wall, as glow lichen is.
+	}
+
+	// ------------------------------------------------------------------
+	// Sizeable Foliage
+	// ------------------------------------------------------------------
+
+	private static void registerSizeableFoliage() {
+		registerPlant(
+				"sizeable_foliage:very_short_grass",
+				"sizeable_foliage:torchflower_bush"
+		);
+		// Three blocks tall, each part a block of the same id: they bend as one stalk, as rice does.
+		registerStackable(
+				"sizeable_foliage:very_tall_grass",
+				"sizeable_foliage:very_large_fern",
+				"sizeable_foliage:fern_wall"
+		);
+		// Its big bushes only wave, without Sway: one block draws the whole bush and the blocks around it are empty, so
+		// only a quarter of it could be pushed. See WavingWhitelist.
 	}
 
 	// ------------------------------------------------------------------
