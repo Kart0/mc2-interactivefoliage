@@ -123,6 +123,13 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       Sway), ChaosMakerMLG (spark: light updates as plants turn animated, worse with LambDynamicLights or Scalable
       Lux), melcxre (CurseForge and Discord, NeoForge 1.21.1, 300+ mods, GpuFoliageRenderer.draw), Snow (Discord),
       Bramblejack (CurseForge, 3060 Ti). The most reported problem now.
+      Measured 2026-12-07 on 26.3 Fabric with Sodium (the timing file now also logs every frame over 30 ms with the
+      renderer's share of it): walking and flying across borders, one slow frame in 80 s (32 ms, 8 ms ours); each
+      border is a burst of about 40 sections spread over 20-30 frames, the slowest section 13 ms. Slow frames only
+      on joining (the first 631 sections over 6 s, single sections 10-35 ms while the code is still cold). Likely
+      fixed by the light cache (e00201f); a section is never split, so a weak CPU still pays its slowest section in
+      one frame (multi-threaded meshing, deferred). Owed: ask the reporters to retry on the update, with the
+      mc2-foliage-timing file if it still stutters, and send the log.
 - [ ] Wind-blocking geometry (shelter) does nothing on 1.20.1 Forge -- Emiwiiix, CurseForge 2026-11-09 and 12-03:
       plants in a closed room still sway in the wind. Not a bug: tested 2026-12-07 on Forge 1.20.1, the shelter holds
       rain's wind off indoors; what still moves is the calm sway, which never read the shelter, by design. Owed, with

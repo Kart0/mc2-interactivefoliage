@@ -2387,6 +2387,7 @@ public final class GpuFoliageRenderer {
 		if (camera == null) {
 			return;
 		}
+		long workStart = MEASURE_TO_LOG ? reportSlowFrame() : 0L;
 		updateNearArea(minecraft);
 		//? <1.21.11 {
 		/*followSubLevels(minecraft);
@@ -2409,6 +2410,9 @@ public final class GpuFoliageRenderer {
 		// to draw from them always agree.
 		uploadDueRegion(camera);
 		measureBurst();
+		if (MEASURE_TO_LOG) {
+			frameWorkNanos = System.nanoTime() - workStart;
+		}
 
 		//? <26.1.2 {
 		/*if (frustum == null) {
@@ -4429,6 +4433,41 @@ public final class GpuFoliageRenderer {
 	private static long burstUploadMaxNanos;
 	private static long burstWaitMaxMillis;
 
+	// ---- Measuring: a frame that came late, and what the renderer did in it -- the stutter reports (GitHub issue 40).
+	/** A frame this much later than the one before it is reported. */
+	private static final long SLOW_FRAME_NANOS = 30_000_000L;
+	private static long slowFrameLast;
+	private static long frameWorkNanos;
+	private static long frameMeshNanos;
+	private static int frameMeshed;
+	private static long frameUploadNanos;
+	private static int frameChunkRebuilds;
+	private static boolean frameAreaMoved;
+
+	/**
+	 * Called at the start of the renderer's work each frame: reports the frame just gone if it came late, with what the
+	 * renderer did in it, and starts counting the next. Returns when this frame's work starts.
+	 */
+	private static long reportSlowFrame() {
+		long now = System.nanoTime();
+		long frame = slowFrameLast == 0L ? 0L : now - slowFrameLast;
+		slowFrameLast = now;
+		if (frame > SLOW_FRAME_NANOS) {
+			ModTemplate.LOGGER.info(String.format(java.util.Locale.ROOT,
+					"Foliage slow frame: %.0f ms; the renderer's work in it %.1f ms (area moved: %s; %d sections meshed, "
+							+ "%.1f ms; region uploads %.1f ms; %d chunk mesh rebuilds asked)",
+					frame / 1.0E6D, frameWorkNanos / 1.0E6D, frameAreaMoved, frameMeshed, frameMeshNanos / 1.0E6D,
+					frameUploadNanos / 1.0E6D, frameChunkRebuilds));
+		}
+		frameWorkNanos = 0L;
+		frameMeshNanos = 0L;
+		frameMeshed = 0;
+		frameUploadNanos = 0L;
+		frameChunkRebuilds = 0;
+		frameAreaMoved = false;
+		return now;
+	}
+
 	/** Called once a frame, after the rebuilds and the upload. */
 	private static void measureBurst() {
 		if (!MEASURE_TO_LOG) {
@@ -4488,6 +4527,7 @@ public final class GpuFoliageRenderer {
 		long taken = System.nanoTime() - start;
 		burstUploads++;
 		burstUploadNanos += taken;
+		frameUploadNanos += taken;
 		burstUploadMaxNanos = Math.max(burstUploadMaxNanos, taken);
 	}
 
@@ -4712,6 +4752,7 @@ public final class GpuFoliageRenderer {
 			return;
 		}
 		GpuFoliageSplit.setArea(centreX, centreZ, radius);
+		frameAreaMoved = true;
 		if (hadArea) {
 			for (int chunkX = oldX - oldRadius; chunkX <= oldX + oldRadius; chunkX++) {
 				for (int chunkZ = oldZ - oldRadius; chunkZ <= oldZ + oldRadius; chunkZ++) {
@@ -4863,6 +4904,7 @@ public final class GpuFoliageRenderer {
 	 * Sodium's, which does not follow vanilla's. Asking both costs nothing when only one is listening.
 	 */
 	private static void rebuildChunkMesh(Minecraft minecraft, int sectionX, int sectionY, int sectionZ) {
+		frameChunkRebuilds++;
 
 		//? >=26.2 {
 		minecraft.levelExtractor.setSectionDirty(sectionX, sectionY, sectionZ);
@@ -4980,6 +5022,8 @@ public final class GpuFoliageRenderer {
 			}
 			burstMeshNanos += taken;
 			burstMeshMaxNanos = Math.max(burstMeshMaxNanos, taken);
+			frameMeshed++;
+			frameMeshNanos += taken;
 		}
 	}
 
