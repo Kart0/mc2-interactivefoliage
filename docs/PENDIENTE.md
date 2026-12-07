@@ -30,7 +30,7 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
      pack. Without a pack the GPU foliage already ran on Vulkan. Left: answering Mattelo01 and Capp on Discord;
      Polytone 6.8.6 does not run with Sodium 0.9.4: test with Polytone 6.9.0.
 2. **The 26.4 port**, once it is out: research first, then small steps, as every port.
-3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: issue 43 (Veil), 38 (Serene Seasons, a
+3. **Bugs** (below, "Bugs still open"), crashes and the most reported first: 38 (Serene Seasons, a
    player's patch saved in issues/), 30 (transparent foliage with Iris), the stutter reports (40, Discord, CurseForge).
 4. **Small requests**: wind blacklist (42), turning waving off per block (39), intensity below 0.5 (32), the leftover
    template recipe (36), the small dripleaf stem (35), cut vines (No Man's Land).
@@ -122,8 +122,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] GPU mode: plants do not react to the player -- axtrough and AkselGlyholt, GitHub issue 22, a modlist
       (pastebin). The mod behind it not found.
 
-- [ ] Veil fails to recompile foliage_legacy: "implicit cast from float to vec2", "too much data in type
-      constructor" -- hiimrickross, GitHub issue 43 (log saved in issues/github-43-veil-log.txt). Veil is Sable's.
 - [ ] Serene Seasons: GPU foliage transparent or missing in some sections -- CptRohr, GitHub issue 38, MrScopes
       reproduced it on NeoForge 26.1.2 and posted a patch (issues/github-38-serene-seasons-patch.txt): the tint's
       alpha cut the plant away, and sections left with no owner after Serene Seasons' allChanged. Review it, do not
@@ -174,6 +172,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- Veil (Sable's, 1.21.1) failed to recompile foliage_legacy once its dynamic buffers were on -- hiimrickross, GitHub
+  issue 43. Veil's GLSL processor rewrites the shader and dropped the brackets of the WIND_DIRECTION macro (a choice),
+  so `.y` bound to one branch; now a function. Veil 4.3.2 and 4.5.2 alike; tested 2026-12-07 with
+  `/veilc buffers enable all`.
 - Sodium and Embeddium -- HappyMeek, Golden0Eye, VoidMonitor, awesomedeity, Placeholder.
 - Forge 1.20.1 -- Jerya_, WhatIsThisNikol, sleepy_yalow35, ProducerMZ.
 - 26.3 port.

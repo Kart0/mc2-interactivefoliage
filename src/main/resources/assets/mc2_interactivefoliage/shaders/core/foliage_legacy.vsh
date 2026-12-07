@@ -95,7 +95,11 @@ const float EDGE_EASE_BLOCKS = 6.0;
 // Rain's wind, as in sway.glsl, where each value is explained.
 // On one of Sable's sub-levels the wind blows the world's west as the plot sees it, and plants hang toward the
 // world's down: sublevel.glsl, where each is explained, and which this follows.
-#define WIND_DIRECTION (mc2_SubLevelDown == vec3(0.0) ? vec2(-1.0, 0.0) : mc2_SubLevelWind)
+// A function, not a macro: Veil rewrites this shader and drops the brackets around a macro's choice, which broke the
+// compile (GitHub issue 43).
+vec2 windDirection() {
+    return mc2_SubLevelDown == vec3(0.0) ? vec2(-1.0, 0.0) : mc2_SubLevelWind;
+}
 const float SUB_LEVEL_BUFFET = 0.5;
 const float SUB_LEVEL_LOOSE = 0.2;
 const float WIND_LEAN = 2.5;
@@ -162,13 +166,14 @@ float unpackSteady(float bits) {
 // How far rain's wind moves a vertex that may sway this much. See sway.glsl.
 vec2 wind(vec3 world, float phase, float reach, float shake) {
     float strength = reach * mix(1.0, STORM_STRENGTH, Weather.y);
-    float along = -dot(world.xz, WIND_DIRECTION);
+    vec2 direction = windDirection();
+    float along = -dot(world.xz, direction);
     float gust = 0.5 + 0.5 * sin(along * SWAY_SCALE + GameTime * GUST_SPEED);
-    vec2 across = vec2(-WIND_DIRECTION.y, WIND_DIRECTION.x);
+    vec2 across = vec2(-direction.y, direction.x);
     float flutter = sin(phase + GameTime * FLUTTER_SPEED) * WIND_FLUTTER * shake;
     float tug = sin(phase * 1.3 + GameTime * TUG_SPEED) * WIND_TUG * shake;
     float lean = WIND_LEAN * (1.0 - WIND_GUST + WIND_GUST * gust);
-    return (WIND_DIRECTION * (lean + tug) + across * flutter) * strength;
+    return (direction * (lean + tug) + across * flutter) * strength;
 }
 
 // The calm sway and rain's wind of a vertex that may sway this far, in xy; the wind's part of it in zw. See sway.glsl.
