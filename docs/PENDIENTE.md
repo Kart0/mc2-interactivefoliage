@@ -22,8 +22,9 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
    - Polytone reworked its coloured lights (LightShaderPatcher gone from 1.21.1 5.3.x, 26.1.2 6.9.x, 26.2 6.11; its
      PolytoneRenderHooks.patchSodiumChunkShader now holds them): the Sodium copy gets them through the same hand as
      everything else (2d21ea5), tested on 26.2 with Sodium 2026-12-06, GPU and CPU alike. PolytoneColoredLight stays
-     for the older Polytone releases (LightShaderPatcher, no hooks: never both). Still to test: 26.1.2 (6.9.4), 1.21.1
-     (5.3.8, foliage_legacy), and without Sodium. 26.3's Polytone keeps them off (Vulkan).
+     for the older Polytone releases (LightShaderPatcher, no hooks: never both). Tested 2026-12-06 with and without
+     Sodium on 26.2 (6.11), 26.1.2 (6.9.4) and 1.21.1 (5.3.8, foliage_legacy patched by Polytone itself): done.
+     26.3's Polytone keeps them off (Vulkan).
    - Iris on 26.3 now runs on the game's Vulkan backend: the Iris layer from 26.3 on has to be researched again and
      likely rewritten. Iris 1.12.0 (snapshot) already breaks the 26.3 layer (`ShaderSupplier.id()`
      NoSuchMethodError, Mattelo01 on Discord); a player has a fix and may send it: wait for it, do it last otherwise.
