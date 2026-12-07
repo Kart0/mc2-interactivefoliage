@@ -4400,11 +4400,12 @@ public final class GpuFoliageRenderer {
 		frameBudgetNanos = Math.max(REBUILD_BUDGET_NANOS, Math.min(frame / REBUILD_BUDGET_FRAME_SHARE, REBUILD_BUDGET_MAX_NANOS));
 	}
 
-	// ---- Measuring, written to the debug log only: how long a burst of rebuilds takes to reach the screen, from the
-	// first section queued until nothing is left queued or waiting to be uploaded.
+	// ---- Measuring: how long a burst of rebuilds takes to reach the screen, from the first section queued until nothing
+	// is left queued or waiting to be uploaded.
 	/**
-	 * Whether the bursts are written to the ordinary log rather than the debug one, which not every loader keeps for a
-	 * mod: while a file of this name stands in the game's folder. For a report: make the file, play, send the log.
+	 * Whether the bursts are measured and written to the log: only while a file of this name stands in the game's
+	 * folder. For a report: make the file, play, send the log. Otherwise nothing is measured, nor written anywhere --
+	 * not even to the debug log Forge and NeoForge keep, which a line per burst filled for every player.
 	 */
 	private static final boolean MEASURE_TO_LOG = java.nio.file.Files.exists(java.nio.file.Path.of("mc2-foliage-timing"));
 	private static long burstStartNanos;
@@ -4428,7 +4429,7 @@ public final class GpuFoliageRenderer {
 
 	/** Called once a frame, after the rebuilds and the upload. */
 	private static void measureBurst() {
-		if (!MEASURE_TO_LOG && !ModTemplate.LOGGER.isDebugEnabled()) {
+		if (!MEASURE_TO_LOG) {
 			return;
 		}
 		if (!DIRTY.isEmpty() || !DIRTY_REGIONS.isEmpty()) {
@@ -4456,11 +4457,7 @@ public final class GpuFoliageRenderer {
 					burstUploadNanos / 1.0E6D, burstUploadMaxNanos / 1.0E6D, burstWaitMaxMillis, burstPatched,
 					burstPatchNanos / 1.0E6D, burstRebuiltHidden, burstAnchorNanos / 1.0E6D,
 					burstWeightNanos / 1.0E6D);
-			if (MEASURE_TO_LOG) {
-				ModTemplate.LOGGER.info(report);
-			} else {
-				ModTemplate.LOGGER.debug(report);
-			}
+			ModTemplate.LOGGER.info(report);
 		}
 		burstStartNanos = 0L;
 		burstFrames = 0;
@@ -5399,6 +5396,7 @@ public final class GpuFoliageRenderer {
 		BlockQuadOutput output = (x, y, z, quad, instance) -> {
 			builder.putBlockBakedQuad(x, y, z, quad, instance);
 			noteSprite(quad.materialInfo().sprite());
+			long weightStart = MEASURE_TO_LOG ? System.nanoTime() : 0L;
 			reserveWeights(WEIGHT_BYTES * 4);
 			float cell = packCell(anchor.cellX - regionOrigin.getX(),
 					anchor.cellY - regionOrigin.getY(),
@@ -5412,6 +5410,9 @@ public final class GpuFoliageRenderer {
 				weightScratch.putFloat(packWeights(anchor.waveAt(worldY) * anchor.pinAt(worldX, worldY, worldZ),
 						anchor.pushAt(localY, worldY), anchor.still, anchor.steady, anchor.exposureAt(worldX, worldY, worldZ),
 						anchor.leafHeldAt(worldX, worldY, worldZ)));
+			}
+			if (MEASURE_TO_LOG) {
+				burstWeightNanos += System.nanoTime() - weightStart;
 			}
 		};
 

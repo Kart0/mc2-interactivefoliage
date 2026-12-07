@@ -129,8 +129,7 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       rain's wind off indoors; what still moves is the calm sway, which never read the shelter, by design. Owed, with
       the release answers: say so, and that calm sway outdoors only would be weighed only if it costs no performance
       (the shelter meshed always costs about 60 % more per section; sky light alone stills plants under any roof).
-- [ ] "Foliage burst" lines in the log, and two freezes while a Sable object went through leaves -- manonillusts,
-      CurseForge 2026-10-31. The log line is the mod's own timing; check whether it should be quieter.
+- [ ] Two freezes while a Sable object went through leaves -- manonillusts, CurseForge 2026-10-31. Not looked at.
 - [ ] Discord issue posts still open from before 2.1 (26.2 invisible grass on 2.0.0, Forge 1.20.1 crash on 2.0.0
       without Sway, "2.0 features go crazy"): fixed since or not ours; ask to retry on the update.
 
@@ -164,6 +163,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 
 ## Done, for the record
 
+- "Foliage burst" lines in the log -- manonillusts, CurseForge 2026-10-31. Since 2.2.0 they went to the debug log
+  only, which Forge and NeoForge keep for every player, measuring every burst. Now nothing is measured nor written
+  anywhere unless the file mc2-foliage-timing stands in the game's folder, and then to the ordinary log. The
+  vertices' weights are timed from 26.1.2 too (they read 0). Tested 2026-12-07 on 26.3, with and without the file.
 - Stacked small dripleaf broke its stem as it swayed -- Maltshakes, GitHub issue 35 (NeoForge 1.21.1, Terralith). Sway
   holds every plant at its own base; any plant standing on another (also WWOO's dry grass on tall grass) is now held
   with the whole column at the bottom plant's anchor and sways as one stalk. Pushes are read at the bottom plant, so
