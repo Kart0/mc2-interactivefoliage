@@ -286,6 +286,13 @@ public final class WavingWhitelist {
 				"nomansland:clover_patch"
 
 		);
+		// Sweety's Garden
+		add(Group.GENERAL,
+				"sweety_garden:hepatica",
+				"sweety_garden:purple_shamrock",
+				"sweety_garden:wood_anemone",
+				"sweety_garden:wood_sorrel"
+		);
 	}
 
 	// ==================================================================

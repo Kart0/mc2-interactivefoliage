@@ -43,6 +43,7 @@ public class ModCompatRegistry {
 		registerFarmersDelight();
 		registerSereneShrubbery();
 		registerNoMansLand();
+		registerSweetysGarden();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -309,6 +310,28 @@ public class ModCompatRegistry {
 				// The tip a vine keeps once sheared, a block of its own: it hangs from the vine above as part of it.
 				"nomansland:cut_vine"
 		);
+	}
+
+	// ------------------------------------------------------------------
+	// Sweety's Garden
+	// ------------------------------------------------------------------
+
+	private static void registerSweetysGarden() {
+		registerPlant(
+				"sweety_garden:baileya",
+				"sweety_garden:bloody_dogwood",
+				"sweety_garden:busy_lizzie",
+				"sweety_garden:cyan_poppy",
+				"sweety_garden:edelweiss",
+				"sweety_garden:heather",
+				"sweety_garden:pontederia",
+				"sweety_garden:shaggy_purslane",
+				"sweety_garden:snowdrop",
+				"sweety_garden:drimia",
+				"sweety_garden:pampas"
+		);
+		// Its petal-like ground covers wave without Sway, as vanilla's pink petals do: see WavingWhitelist. Its passion
+		// flower is left alone: flat panes against a wall, as glow lichen is.
 	}
 
 	// ------------------------------------------------------------------
