@@ -14,7 +14,6 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.irisshaders.iris.pipeline.IrisRenderPipeline;
-import net.irisshaders.iris.pipeline.GraphicsBackend;
 import net.irisshaders.iris.pipeline.programs.ExtendedShader;
 //?} else {
 /*import com.mojang.blaze3d.opengl.GlProgram;
@@ -451,13 +450,6 @@ public final class IrisFoliageShaders {
 
 	/** Builds the mod's two programs for a pack; on any failure leaves none, and says why once. */
 	private static void build(IrisRenderingPipeline created) {
-		//? >=26.3 {
-		if (!GraphicsBackend.isOpenGL()) {
-			ModTemplate.LOGGER.warn("Iris is not drawing through OpenGL; foliage near the player is left to the chunk "
-					+ "mesh while a shader pack is loaded");
-			return;
-		}
-		//?}
 		IrisRenderingPipelineAccessor access = (IrisRenderingPipelineAccessor) created;
 		BUILDING.set(true);
 		try {
