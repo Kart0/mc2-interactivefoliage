@@ -146,7 +146,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5773,
+     "lines": 5827,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -171,7 +171,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5773,
+     "lines": 5827,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -197,7 +197,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5773,
+     "lines": 5827,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -232,7 +232,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5773,
+     "lines": 5827,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -258,7 +258,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5773,
+     "lines": 5827,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -280,7 +280,7 @@
    "fileInfo": {
     "gpu/GpuFoliageSplit.java": {
      "kind": "java",
-     "lines": 706,
+     "lines": 707,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -410,7 +410,7 @@
     },
     "gpu/GpuFoliageSplit.java": {
      "kind": "java",
-     "lines": 706,
+     "lines": 707,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -510,12 +510,13 @@
    "details": [
     "Weather reaches the shader in the FoliageSway block (>=1.21.11) or as a loose uniform (legacy).",
     "Tuning constants live in sway.glsl (MC2_WIND_LEAN etc.).",
-    "The waving intensity slider (0.1 to 2.0) scales the calm sway only: the wind, and its head-on buffet on a sub-level, blow as at 1.0 whatever it is set to, or with the calm sway off (GitHub issue 32)."
+    "The waving intensity slider (0.1 to 2.0) scales the calm sway only: the wind, and its head-on buffet on a sub-level, blow as at 1.0 whatever it is set to, or with the calm sway off (GitHub issue 32).",
+    "Water takes the weather's wind off (GitHub issue 42): a plant holding water (seagrass, kelp, waterlogged) gets exposure 0, and a field's corner counts each water block around it as fully sheltered, so leaves under the sea stay out of it and those at the surface get less. The calm sway stays, as a current."
    ],
    "fileInfo": {
     "gpu/WindShelter.java": {
      "kind": "java",
-     "lines": 412,
+     "lines": 419,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -533,19 +534,19 @@
     "platform/neoforge/NeoforgeKeyBindings.java",
     "platform/forge/ForgeKeyBindings.java"
    ],
-   "summary": "The mod's own config file next to Sway's, the two-column screen with presets, renderer (CPU/GPU), waving, weather wind and distance.",
+   "summary": "The mod's own config file next to Sway's, the two-column screen with presets, renderer (CPU/GPU), waving, weather wind and distance, and the button to the player's blacklist screen.",
    "pitfalls": [
     "User-facing text goes through translation keys (the user translates). Update widgets in place, never rebuild the screen."
    ],
    "fileInfo": {
     "FoliageSettings.java": {
      "kind": "java",
-     "lines": 334,
+     "lines": 345,
      "guard": ""
     },
     "FoliageConfigScreen.java": {
      "kind": "java",
-     "lines": 754,
+     "lines": 770,
      "guard": "//? >=1.20.1 {"
     },
     "platform/fabric/FabricModMenuIntegration.java": {
@@ -581,7 +582,8 @@
    "summary": "Registers third-party mods' plants with Sway (by id, skipped when the mod is absent), which also makes them GPU foliage.",
    "details": [
     "Plants of newer versions a backport mod adds to an older one under vanilla's own ids (VanillaBackport: bush, firefly bush, dry grasses, eyeblossoms, cactus flower, pale oak sapling) are registered by id too, where Sway does not know them already (registerPlantIfNew): Sway only knows the plants of the version it is built for. No mod is named.",
-    "Before 1.21.4 a model cannot say a part of it glows, so VanillaBackport wraps the block's model and draws a second one over it at full light through Fabric's rendering API alone. The mesher goes through vanilla's path and only saw the first: on Fabric before 1.21.11 it finds that second model by the wrapper's shape (a field called emissiveModel, GpuFoliageRenderer.emissiveLayerOf) and meshes it too, every vertex at full light (FoliageVertexWriter.fullBright), its animated texture marked for Sodium. Tested on 1.21.1 Fabric."
+    "Before 1.21.4 a model cannot say a part of it glows, so VanillaBackport wraps the block's model and draws a second one over it at full light through Fabric's rendering API alone. The mesher goes through vanilla's path and only saw the first: on Fabric before 1.21.11 it finds that second model by the wrapper's shape (a field called emissiveModel, GpuFoliageRenderer.emissiveLayerOf) and meshes it too, every vertex at full light (FoliageVertexWriter.fullBright), its animated texture marked for Sodium. Tested on 1.21.1 Fabric.",
+    "No Man's Land's cut_vine (a sheared vine's tip, a block of its own) is registered as hanging and follows the leaves, as BOP's willow vine."
    ],
    "pitfalls": [
     "Fabric starts mods in no promised order, and Kiwi registers Snow! Real Magic's blocks as it starts: in a run where that came after this mod the snow was never handed to Sway, and plants in it were not pushed -- some runs, not others (69 blocks registered in the log rather than 74). registerLate looks for them again as the models load (a ModelLoadingPlugin in FabricFoliageHooks), once every mod has started."
@@ -589,7 +591,7 @@
    "fileInfo": {
     "ModCompatRegistry.java": {
      "kind": "java",
-     "lines": 444,
+     "lines": 446,
      "guard": ""
     }
    }
@@ -609,8 +611,52 @@
    "fileInfo": {
     "SwayRemovals.java": {
      "kind": "java",
-     "lines": 82,
+     "lines": 103,
      "guard": "//? >=1.21.11 {"
+    }
+   }
+  },
+  {
+   "id": "blacklist",
+   "label": "Player's blacklist",
+   "group": "motion",
+   "kind": "component",
+   "files": [
+    "FoliageBlacklist.java",
+    "FoliageBlacklistScreen.java",
+    "BlacklistSuggestions.java",
+    "mixin/SwayEngineMixin.java"
+   ],
+   "summary": "The player's own list (the Blacklist... screen): lines of a block id, a #tag or a block state, each No interaction, No animation or Fully disabled. Saved in FoliageSettings; applies at once, GPU and CPU alike, with no reload.",
+   "details": [
+    "No interaction: SwayEngineMixin redirects the first getBlockState in Sway's SwayEngine.processBlock to air for a blacklisted state, so Sway never works out its push (every Sway version has processBlock, ClientLevel.getBlockState first). Sway's lists stay untouched.",
+    "No animation: the anchor's waving goes to 0 (no calm sway, no weather wind), pushes kept. Fully disabled, or No animation on a waving-whitelist block (which nothing pushes): GpuFoliageSplit.isFoliage leaves it to the chunk mesh.",
+    "Rules are rebuilt whole and swapped in (read on the meshing threads); tags are asked at the time (state.is), since the world's tags arrive with it. reload() returns which states changed, and GpuFoliageRenderer.blacklistChanged hands only the near sections holding one back and forth.",
+    "The SwayRemovals blocks are shown first, fixed (not editable, no mode change, no remove). Unknown text is red; BlacklistSuggestions offers ids, #tags (in a world), [properties= and values as typed, drawn over the rows (nextStratum from 1.21.11, a z translate before). Tested 2026-12-07 on every version."
+   ],
+   "pitfalls": [
+    "Key codes come from InputConstants: 26.3 no longer ships GLFW's key constants."
+   ],
+   "fileInfo": {
+    "FoliageBlacklist.java": {
+     "kind": "java",
+     "lines": 245,
+     "guard": "//? >=1.21.11 {"
+    },
+    "FoliageBlacklistScreen.java": {
+     "kind": "java",
+     "lines": 501,
+     "guard": ""
+    },
+    "BlacklistSuggestions.java": {
+     "kind": "java",
+     "lines": 167,
+     "guard": "//? >=1.21.11 {"
+    },
+    "mixin/SwayEngineMixin.java": {
+     "kind": "java",
+     "lines": 33,
+     "guard": "//? >=1.20.1 {"
     }
    }
   },
@@ -641,7 +687,7 @@
    "fileInfo": {
     "WavingWhitelist.java": {
      "kind": "java",
-     "lines": 450,
+     "lines": 454,
      "guard": "//? >=1.21.11 {"
     }
    }
@@ -1487,7 +1533,7 @@
     },
     "ModCompatRegistry.java": {
      "kind": "java",
-     "lines": 444,
+     "lines": 446,
      "guard": ""
     }
    }
@@ -2538,6 +2584,21 @@
    "label": "runs right after"
   },
   {
+   "source": "blacklist",
+   "target": "sway-api",
+   "label": "skips pushes in"
+  },
+  {
+   "source": "settings",
+   "target": "blacklist",
+   "label": "opens and saves"
+  },
+  {
+   "source": "blacklist",
+   "target": "sway-removals",
+   "label": "shows fixed"
+  },
+  {
    "source": "renderer",
    "target": "waving-whitelist",
    "label": "waves listed blocks through"
@@ -2814,6 +2875,7 @@
     "LevelExtractorMixin",
     "SectionMeshSwapMixin",
     "SodiumMeshSwapMixin",
+    "SwayEngineMixin",
     "SwayProximityForceMixin",
     "VulkanMeshSwapMixin"
    ]
@@ -2871,14 +2933,29 @@
   }
  },
  "files": {
+  "BlacklistSuggestions.java": {
+   "kind": "java",
+   "lines": 167,
+   "guard": "//? >=1.21.11 {"
+  },
+  "FoliageBlacklist.java": {
+   "kind": "java",
+   "lines": 245,
+   "guard": "//? >=1.21.11 {"
+  },
+  "FoliageBlacklistScreen.java": {
+   "kind": "java",
+   "lines": 501,
+   "guard": ""
+  },
   "FoliageConfigScreen.java": {
    "kind": "java",
-   "lines": 754,
+   "lines": 770,
    "guard": "//? >=1.20.1 {"
   },
   "FoliageSettings.java": {
    "kind": "java",
-   "lines": 334,
+   "lines": 345,
    "guard": ""
   },
   "gpu/BerylBridge.java": {
@@ -2903,12 +2980,12 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5773,
+   "lines": 5827,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {
    "kind": "java",
-   "lines": 706,
+   "lines": 707,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/IrisCompat.java": {
@@ -2998,7 +3075,7 @@
   },
   "gpu/WindShelter.java": {
    "kind": "java",
-   "lines": 412,
+   "lines": 419,
    "guard": "//? >=1.20.1 {"
   },
   "mixin/BerylShadowMixin.java": {
@@ -3121,6 +3198,11 @@
    "lines": 64,
    "guard": "//? >=1.20.1 {"
   },
+  "mixin/SwayEngineMixin.java": {
+   "kind": "java",
+   "lines": 33,
+   "guard": "//? >=1.20.1 {"
+  },
   "mixin/SwayProximityForceMixin.java": {
    "kind": "java",
    "lines": 40,
@@ -3133,12 +3215,12 @@
   },
   "ModCompatRegistry.java": {
    "kind": "java",
-   "lines": 444,
+   "lines": 446,
    "guard": ""
   },
   "ModTemplate.java": {
    "kind": "java",
-   "lines": 65,
+   "lines": 66,
    "guard": "//? fabric {"
   },
   "platform/fabric/FabricClientEntrypoint.java": {
@@ -3243,12 +3325,12 @@
   },
   "SwayRemovals.java": {
    "kind": "java",
-   "lines": 82,
+   "lines": 103,
    "guard": "//? >=1.21.11 {"
   },
   "WavingWhitelist.java": {
    "kind": "java",
-   "lines": 450,
+   "lines": 454,
    "guard": "//? >=1.21.11 {"
   },
   "shaders/core/foliage.fsh": {
