@@ -52,6 +52,7 @@ public class ModCompatRegistry {
 		registerBountifulFares();
 		registerNeapolitan();
 		registerRegionsUnexplored();
+		registerHybridAquatic();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -738,6 +739,106 @@ public class ModCompatRegistry {
 		// Its coneflowers and clover wave without Sway: see WavingWhitelist. Its leaf litter lies flat and still, as
 		// vanilla's does. Its leaves come in through #minecraft:leaves. Its branches and beards stick
 		// out of trunks, and its giant lily pad spreads over four blocks of water, so they are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Hybrid Aquatic
+	// ------------------------------------------------------------------
+
+	private static void registerHybridAquatic() {
+		// Its corals and coral fans, living, bleached and dead, as Sway does vanilla's.
+		registerPlant(
+				"hybrid_aquatic:bamboo_coral",
+				"hybrid_aquatic:bamboo_coral_fan",
+				"hybrid_aquatic:bleached_bamboo_coral",
+				"hybrid_aquatic:bleached_bamboo_coral_fan",
+				"hybrid_aquatic:bleached_brain_coral",
+				"hybrid_aquatic:bleached_brain_coral_fan",
+				"hybrid_aquatic:bleached_bubble_coral",
+				"hybrid_aquatic:bleached_bubble_coral_fan",
+				"hybrid_aquatic:bleached_button_coral",
+				"hybrid_aquatic:bleached_button_coral_fan",
+				"hybrid_aquatic:bleached_fire_coral",
+				"hybrid_aquatic:bleached_fire_coral_fan",
+				"hybrid_aquatic:bleached_horn_coral",
+				"hybrid_aquatic:bleached_horn_coral_fan",
+				"hybrid_aquatic:bleached_leaf_coral",
+				"hybrid_aquatic:bleached_leaf_coral_fan",
+				"hybrid_aquatic:bleached_lophelia_coral",
+				"hybrid_aquatic:bleached_lophelia_coral_fan",
+				"hybrid_aquatic:bleached_rose_coral",
+				"hybrid_aquatic:bleached_rose_coral_fan",
+				"hybrid_aquatic:bleached_sun_coral",
+				"hybrid_aquatic:bleached_sun_coral_fan",
+				"hybrid_aquatic:bleached_thorn_coral",
+				"hybrid_aquatic:bleached_thorn_coral_fan",
+				"hybrid_aquatic:bleached_tube_coral",
+				"hybrid_aquatic:bleached_tube_coral_fan",
+				"hybrid_aquatic:bleached_zigzag_coral",
+				"hybrid_aquatic:bleached_zigzag_coral_fan",
+				"hybrid_aquatic:button_coral",
+				"hybrid_aquatic:button_coral_fan",
+				"hybrid_aquatic:dead_bamboo_coral",
+				"hybrid_aquatic:dead_bamboo_coral_fan",
+				"hybrid_aquatic:dead_button_coral",
+				"hybrid_aquatic:dead_button_coral_fan",
+				"hybrid_aquatic:dead_leaf_coral",
+				"hybrid_aquatic:dead_leaf_coral_fan",
+				"hybrid_aquatic:dead_lophelia_coral",
+				"hybrid_aquatic:dead_lophelia_coral_fan",
+				"hybrid_aquatic:dead_rose_coral",
+				"hybrid_aquatic:dead_rose_coral_fan",
+				"hybrid_aquatic:dead_sun_coral",
+				"hybrid_aquatic:dead_sun_coral_fan",
+				"hybrid_aquatic:dead_thorn_coral",
+				"hybrid_aquatic:dead_thorn_coral_fan",
+				"hybrid_aquatic:dead_zigzag_coral",
+				"hybrid_aquatic:dead_zigzag_coral_fan",
+				"hybrid_aquatic:leaf_coral",
+				"hybrid_aquatic:leaf_coral_fan",
+				"hybrid_aquatic:lophelia_coral",
+				"hybrid_aquatic:lophelia_coral_fan",
+				"hybrid_aquatic:rose_coral",
+				"hybrid_aquatic:rose_coral_fan",
+				"hybrid_aquatic:sun_coral",
+				"hybrid_aquatic:sun_coral_fan",
+				"hybrid_aquatic:thorn_coral",
+				"hybrid_aquatic:thorn_coral_fan",
+				"hybrid_aquatic:zigzag_coral",
+				"hybrid_aquatic:zigzag_coral_fan"
+		);
+		// Its algae, grasses, sponges and worms, as vanilla's seagrass.
+		registerPlant(
+				"hybrid_aquatic:dunegrass",
+				"hybrid_aquatic:harp_sponge",
+				"hybrid_aquatic:ping_pong_sponge",
+				"hybrid_aquatic:red_algae",
+				"hybrid_aquatic:short_red_algae",
+				"hybrid_aquatic:sea_lettuce",
+				"hybrid_aquatic:wild_mussels",
+				"hybrid_aquatic:bone_worms",
+				"hybrid_aquatic:tube_worm"
+		);
+		// Its tall plants are two halves of one block, as tall grass is.
+		registerPlant(
+				"hybrid_aquatic:cattail",
+				"hybrid_aquatic:tall_dunegrass",
+				"hybrid_aquatic:tall_red_algae",
+				"hybrid_aquatic:tall_sea_lettuce"
+		);
+		// Its kelps grow up from the sea floor as vanilla's kelp does, a block for the tip and another for the rest.
+		registerStackable(
+				"hybrid_aquatic:bull_kelp",
+				"hybrid_aquatic:bull_kelp_plant",
+				"hybrid_aquatic:delesseria",
+				"hybrid_aquatic:delesseria_plant",
+				"hybrid_aquatic:sargassum",
+				"hybrid_aquatic:sargassum_plant"
+		);
+		// Its water hyacinth, water lettuce and floating sargassum wave on the water without Sway: see WavingWhitelist.
+		// Its jungle lily pad lies flat and still, and its coral fans on walls stand still, as vanilla's do. Its glass and
+		// tube sponges are solid shapes, and its clams, mussel beds and giant clam are shells; its anemones are drawn by
+		// their own animated renderer, and its plankton and marine snow are specks of light; so they are left alone.
 	}
 
 	// ------------------------------------------------------------------

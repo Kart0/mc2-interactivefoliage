@@ -339,6 +339,12 @@ public final class WavingWhitelist {
 				"regions_unexplored:orange_coneflower",
 				"regions_unexplored:purple_coneflower"
 		);
+		// Hybrid Aquatic: plants floating on the water.
+		add(Group.GENERAL,
+				"hybrid_aquatic:water_hyacinth",
+				"hybrid_aquatic:water_lettuce",
+				"hybrid_aquatic:floating_sargassum"
+		);
 	}
 
 	// ==================================================================
