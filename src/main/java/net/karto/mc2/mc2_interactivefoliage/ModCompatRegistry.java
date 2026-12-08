@@ -55,6 +55,7 @@ public class ModCompatRegistry {
 		registerHybridAquatic();
 		registerExtraDelight();
 		registerBiomesWeveGone();
+		registerNaturesSpirit();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -1054,6 +1055,117 @@ public class ModCompatRegistry {
 		// its jacaranda bushes and hydrangea hedges: see WavingWhitelist. Its leaves come in through #minecraft:leaves. Its leaf piles lie flat and still, as vanilla's
 		// leaf litter does, and so do its tiny lily pads and water silk on the water. Its barrel cacti are solid, and its
 		// shelf fungi and witch hazel branches stick out of trunks, so they are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Nature's Spirit
+	// ------------------------------------------------------------------
+
+	private static void registerNaturesSpirit() {
+		registerPlant(
+				"natures_spirit:aspen_sapling",
+				"natures_spirit:blue_wisteria_sapling",
+				"natures_spirit:cedar_sapling",
+				"natures_spirit:coconut_sprout",
+				"natures_spirit:cypress_sapling",
+				"natures_spirit:fir_sapling",
+				"natures_spirit:ghaf_sapling",
+				"natures_spirit:joshua_sapling",
+				"natures_spirit:larch_sapling",
+				"natures_spirit:mahogany_sapling",
+				"natures_spirit:olive_sapling",
+				"natures_spirit:orange_maple_sapling",
+				"natures_spirit:palo_verde_sapling",
+				"natures_spirit:pink_wisteria_sapling",
+				"natures_spirit:purple_wisteria_sapling",
+				"natures_spirit:red_maple_sapling",
+				"natures_spirit:redwood_sapling",
+				"natures_spirit:saxaul_sapling",
+				"natures_spirit:sugi_sapling",
+				"natures_spirit:white_wisteria_sapling",
+				"natures_spirit:willow_sapling",
+				"natures_spirit:yellow_maple_sapling"
+		);
+		// Its flowers, grasses, ferns, succulents, berries, sprouts, shiitake, turnip leaves and red moss carpet.
+		registerPlant(
+				"natures_spirit:anemone",
+				"natures_spirit:aureate_succulent",
+				"natures_spirit:beach_grass",
+				"natures_spirit:black_iris",
+				"natures_spirit:blue_iris",
+				"natures_spirit:bluebell",
+				"natures_spirit:drowsy_succulent",
+				"natures_spirit:dwarf_blossoms",
+				"natures_spirit:flaxen_fern",
+				"natures_spirit:foamy_succulent",
+				"natures_spirit:frigid_grass",
+				"natures_spirit:green_bearberries",
+				"natures_spirit:green_bitter_sprouts",
+				"natures_spirit:hibiscus",
+				"natures_spirit:imperial_succulent",
+				"natures_spirit:lush_fern",
+				"natures_spirit:marigold",
+				"natures_spirit:melic_grass",
+				"natures_spirit:oat_grass",
+				"natures_spirit:ornate_succulent",
+				"natures_spirit:protea",
+				"natures_spirit:purple_bearberries",
+				"natures_spirit:purple_bitter_sprouts",
+				"natures_spirit:purple_heather",
+				"natures_spirit:purple_wildflower",
+				"natures_spirit:red_bearberries",
+				"natures_spirit:red_bitter_sprouts",
+				"natures_spirit:red_heather",
+				"natures_spirit:regal_succulent",
+				"natures_spirit:ruby_blossoms",
+				"natures_spirit:sage_succulent",
+				"natures_spirit:scorched_grass",
+				"natures_spirit:sedge_grass",
+				"natures_spirit:shiitake_mushroom",
+				"natures_spirit:tiger_lily",
+				"natures_spirit:white_heather",
+				"natures_spirit:yellow_wildflower",
+				"natures_spirit:desert_turnip_stem",
+				"natures_spirit:red_moss_carpet"
+		);
+		// Its tall flowers, grasses, ferns and cattails are two halves of one block, as tall grass is.
+		registerPlant(
+				"natures_spirit:begonia",
+				"natures_spirit:bleeding_heart",
+				"natures_spirit:blue_bulbs",
+				"natures_spirit:carnation",
+				"natures_spirit:cattail",
+				"natures_spirit:foxglove",
+				"natures_spirit:gardenia",
+				"natures_spirit:large_flaxen_fern",
+				"natures_spirit:large_lush_fern",
+				"natures_spirit:lavender",
+				"natures_spirit:silverbush",
+				"natures_spirit:snapdragon",
+				"natures_spirit:tall_beach_grass",
+				"natures_spirit:tall_frigid_grass",
+				"natures_spirit:tall_melic_grass",
+				"natures_spirit:tall_oat_grass",
+				"natures_spirit:tall_scorched_grass",
+				"natures_spirit:tall_sedge_grass"
+		);
+		// Its willow and wisteria vines grow down from the leaves, a block for the tip and another for the rest.
+		registerHanging(
+				"natures_spirit:willow_vines",
+				"natures_spirit:willow_vines_plant",
+				"natures_spirit:blue_wisteria_vines",
+				"natures_spirit:blue_wisteria_vines_plant",
+				"natures_spirit:pink_wisteria_vines",
+				"natures_spirit:pink_wisteria_vines_plant",
+				"natures_spirit:purple_wisteria_vines",
+				"natures_spirit:purple_wisteria_vines_plant",
+				"natures_spirit:white_wisteria_vines",
+				"natures_spirit:white_wisteria_vines_plant"
+		);
+		// Its azolla, helvola and lotus flowers wave on the water without Sway: see WavingWhitelist. Its leaves come in
+		// through #minecraft:leaves. Its succulents on walls, polypores and olive branches stick out of what holds them,
+		// its coconuts are hard fruit, its lotus stems stand under the water and its alluaudia is a trunk, so they are
+		// left alone.
 	}
 
 	// ------------------------------------------------------------------

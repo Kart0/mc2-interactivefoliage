@@ -357,6 +357,12 @@ public final class WavingWhitelist {
 				"biomeswevegone:indigo_jacaranda_bush",
 				"biomeswevegone:hydrangea_hedge"
 		);
+		// Nature's Spirit: plants floating on the water.
+		add(Group.GENERAL,
+				"natures_spirit:azolla",
+				"natures_spirit:helvola",
+				"natures_spirit:lotus_flower"
+		);
 	}
 
 	// ==================================================================
