@@ -54,6 +54,7 @@ public class ModCompatRegistry {
 		registerRegionsUnexplored();
 		registerHybridAquatic();
 		registerExtraDelight();
+		registerBiomesWeveGone();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -884,6 +885,175 @@ public class ModCompatRegistry {
 		);
 		// Its fruit leaves come in through #minecraft:leaves. Its petal litter lies flat and still, as vanilla's leaf
 		// litter does, and its wreaths and hanging bundles are decorations, so they are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Oh The Biomes We've Gone
+	// ------------------------------------------------------------------
+
+	private static void registerBiomesWeveGone() {
+		registerPlant(
+				"biomeswevegone:araucaria_sapling",
+				"biomeswevegone:aspen_sapling",
+				"biomeswevegone:baobab_sapling",
+				"biomeswevegone:blue_enchanted_sapling",
+				"biomeswevegone:blue_spruce_sapling",
+				"biomeswevegone:brown_birch_sapling",
+				"biomeswevegone:brown_oak_sapling",
+				"biomeswevegone:brown_zelkova_sapling",
+				"biomeswevegone:cika_sapling",
+				"biomeswevegone:cypress_sapling",
+				"biomeswevegone:ebony_sapling",
+				"biomeswevegone:fir_sapling",
+				"biomeswevegone:green_enchanted_sapling",
+				"biomeswevegone:holly_sapling",
+				"biomeswevegone:indigo_jacaranda_sapling",
+				"biomeswevegone:ironwood_sapling",
+				"biomeswevegone:jacaranda_sapling",
+				"biomeswevegone:mahogany_sapling",
+				"biomeswevegone:maple_sapling",
+				"biomeswevegone:orange_birch_sapling",
+				"biomeswevegone:orange_oak_sapling",
+				"biomeswevegone:orange_spruce_sapling",
+				"biomeswevegone:orchard_sapling",
+				"biomeswevegone:palm_sapling",
+				"biomeswevegone:palo_verde_sapling",
+				"biomeswevegone:pine_sapling",
+				"biomeswevegone:rainbow_eucalyptus_sapling",
+				"biomeswevegone:red_birch_sapling",
+				"biomeswevegone:red_maple_sapling",
+				"biomeswevegone:red_oak_sapling",
+				"biomeswevegone:red_spruce_sapling",
+				"biomeswevegone:redwood_sapling",
+				"biomeswevegone:silver_maple_sapling",
+				"biomeswevegone:skyris_sapling",
+				"biomeswevegone:spirit_sapling",
+				"biomeswevegone:white_mangrove_sapling",
+				"biomeswevegone:white_sakura_sapling",
+				"biomeswevegone:willow_sapling",
+				"biomeswevegone:witch_hazel_sapling",
+				"biomeswevegone:yellow_birch_sapling",
+				"biomeswevegone:yellow_sakura_sapling",
+				"biomeswevegone:yellow_spruce_sapling",
+				"biomeswevegone:yucca_sapling",
+				"biomeswevegone:zelkova_sapling"
+		);
+		// Its flowers, grasses, bushes, cacti, mushrooms and crops.
+		registerPlant(
+				"biomeswevegone:allium_flower_bush",
+				"biomeswevegone:aloe_vera",
+				"biomeswevegone:alpine_bellflower",
+				"biomeswevegone:amaranth",
+				"biomeswevegone:angelica",
+				"biomeswevegone:beach_grass",
+				"biomeswevegone:begonia",
+				"biomeswevegone:bistort",
+				"biomeswevegone:black_rose",
+				"biomeswevegone:blue_sage",
+				"biomeswevegone:blueberry_bush",
+				"biomeswevegone:california_poppy",
+				"biomeswevegone:cattail_sprout",
+				"biomeswevegone:crocus",
+				"biomeswevegone:cyan_amaranth",
+				"biomeswevegone:cyan_rose",
+				"biomeswevegone:cyan_tulip",
+				"biomeswevegone:daffodil",
+				"biomeswevegone:fairy_slipper",
+				"biomeswevegone:firecracker_flower_bush",
+				"biomeswevegone:fluorescent_cattail_sprout",
+				"biomeswevegone:golden_spined_cactus",
+				"biomeswevegone:green_mushroom",
+				"biomeswevegone:green_tulip",
+				"biomeswevegone:guzmania",
+				"biomeswevegone:horseweed",
+				"biomeswevegone:hydrangea_bush",
+				"biomeswevegone:incan_lily",
+				"biomeswevegone:iris",
+				"biomeswevegone:kovan_flower",
+				"biomeswevegone:lazarus_bellflower",
+				"biomeswevegone:lollipop_flower",
+				"biomeswevegone:magenta_amaranth",
+				"biomeswevegone:magenta_tulip",
+				"biomeswevegone:mini_cactus",
+				"biomeswevegone:oddion_crop",
+				"biomeswevegone:orange_amaranth",
+				"biomeswevegone:orange_daisy",
+				"biomeswevegone:osiria_rose",
+				"biomeswevegone:peach_leather_flower",
+				"biomeswevegone:pink_allium",
+				"biomeswevegone:pink_allium_flower_bush",
+				"biomeswevegone:pink_anemone",
+				"biomeswevegone:pink_daffodil",
+				"biomeswevegone:prairie_grass",
+				"biomeswevegone:prickly_pear_cactus",
+				"biomeswevegone:protea_flower",
+				"biomeswevegone:purple_amaranth",
+				"biomeswevegone:purple_sage",
+				"biomeswevegone:purple_tulip",
+				"biomeswevegone:richea",
+				"biomeswevegone:rose",
+				"biomeswevegone:shrub",
+				"biomeswevegone:silver_vase_flower",
+				"biomeswevegone:snowdrops",
+				"biomeswevegone:violet_leather_flower",
+				"biomeswevegone:weeping_milkcap",
+				"biomeswevegone:white_allium",
+				"biomeswevegone:white_allium_flower_bush",
+				"biomeswevegone:white_anemone",
+				"biomeswevegone:white_puffball",
+				"biomeswevegone:white_sage",
+				"biomeswevegone:winter_cyclamen",
+				"biomeswevegone:winter_rose",
+				"biomeswevegone:winter_scilla",
+				"biomeswevegone:winter_succulent",
+				"biomeswevegone:wood_blewit",
+				"biomeswevegone:yellow_daffodil",
+				"biomeswevegone:yellow_tulip"
+		);
+		// Its tall flowers, grasses and cattails are two halves of one block, as tall grass is.
+		registerPlant(
+				"biomeswevegone:blooming_aloe_vera",
+				"biomeswevegone:blue_rose_bush",
+				"biomeswevegone:cattail",
+				"biomeswevegone:cyan_pitcher_plant",
+				"biomeswevegone:delphinium",
+				"biomeswevegone:fluorescent_cattail",
+				"biomeswevegone:foxglove",
+				"biomeswevegone:japanese_orchid",
+				"biomeswevegone:magenta_pitcher_plant",
+				"biomeswevegone:tall_allium",
+				"biomeswevegone:tall_beach_grass",
+				"biomeswevegone:tall_pink_allium",
+				"biomeswevegone:tall_prairie_grass",
+				"biomeswevegone:tall_white_allium"
+		);
+		// Its glowcane grows up in a column, as sugar cane does.
+		registerStackable(
+				"biomeswevegone:blue_glowcane",
+				"biomeswevegone:green_glowcane",
+				"biomeswevegone:red_glowcane",
+				"biomeswevegone:yellow_glowcane"
+		);
+		// Its fruit hangs under the leaves, its witch hazel blossoms under the witch hazel leaves and its spirit roots
+		// under the spirit trees, and they sway with them.
+		registerHanging(
+				"biomeswevegone:apple_fruit",
+				"biomeswevegone:baobab_fruit",
+				"biomeswevegone:green_apple_fruit",
+				"biomeswevegone:soul_fruit",
+				"biomeswevegone:yucca_fruit",
+				"biomeswevegone:witch_hazel_blossom",
+				"biomeswevegone:spirit_roots"
+		);
+		// Its poison ivy and skyris vine climb walls as vanilla's vine does; see WavingWhitelist.followLeaves.
+		registerHanging(
+				"biomeswevegone:poison_ivy",
+				"biomeswevegone:skyris_vine"
+		);
+		// Its sakura petals, flower patches and clover patches wave without Sway, as vanilla's pink petals do, and so do
+		// its jacaranda bushes and hydrangea hedges: see WavingWhitelist. Its leaves come in through #minecraft:leaves. Its leaf piles lie flat and still, as vanilla's
+		// leaf litter does, and so do its tiny lily pads and water silk on the water. Its barrel cacti are solid, and its
+		// shelf fungi and witch hazel branches stick out of trunks, so they are left alone.
 	}
 
 	// ------------------------------------------------------------------

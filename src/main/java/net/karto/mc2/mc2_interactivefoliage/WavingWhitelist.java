@@ -345,6 +345,18 @@ public final class WavingWhitelist {
 				"hybrid_aquatic:water_lettuce",
 				"hybrid_aquatic:floating_sargassum"
 		);
+		// Oh The Biomes We've Gone
+		add(Group.GENERAL,
+				"biomeswevegone:white_sakura_petals",
+				"biomeswevegone:yellow_sakura_petals",
+				"biomeswevegone:flower_patch",
+				"biomeswevegone:clover_patch",
+				"biomeswevegone:flowering_indigo_jacaranda_bush",
+				"biomeswevegone:flowering_jacaranda_bush",
+				"biomeswevegone:jacaranda_bush",
+				"biomeswevegone:indigo_jacaranda_bush",
+				"biomeswevegone:hydrangea_hedge"
+		);
 	}
 
 	// ==================================================================
@@ -390,6 +402,13 @@ public final class WavingWhitelist {
 				"regions_unexplored:pink_magnolia_flowers",
 				"regions_unexplored:white_magnolia_flowers",
 				"regions_unexplored:hyacinth_flowers"
+		);
+		// Oh The Biomes We've Gone: vines climbing walls, blossoms under witch hazel leaves and roots under spirit trees.
+		follow(
+				"biomeswevegone:poison_ivy",
+				"biomeswevegone:skyris_vine",
+				"biomeswevegone:witch_hazel_blossom",
+				"biomeswevegone:spirit_roots"
 		);
 	}
 
