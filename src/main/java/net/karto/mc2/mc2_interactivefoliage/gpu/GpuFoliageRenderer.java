@@ -1403,8 +1403,9 @@ public final class GpuFoliageRenderer {
 		private boolean field;
 		/**
 		 * Whether a field's corners touching a block that holds it still stand still; see pinAt. Only a field of whole
-		 * blocks: leaves, which would sink into the trunk or the ground as they waved. A frond -- a palm's, a banana
-		 * plant's -- is a flat sheet that reaches over the blocks around it, and one lying on the ground would never move.
+		 * blocks: leaves, which would sink into the trunk or the ground as they waved, and a layer lying on a leaf, which
+		 * moves as that leaf does at every corner. A frond -- a palm's, a banana plant's -- is a flat sheet that reaches
+		 * over the blocks around it, and one lying on the ground would never move.
 		 */
 		private boolean pinned;
 		/** Whether a push leaves the plant's sway as it is: a field, and what follows the leaves while they wave. */
@@ -1448,7 +1449,7 @@ public final class GpuFoliageRenderer {
 			int ownLength = multiblock == null ? 1 : lengthOf(multiblock, anchor, level);
 			stacked = false;
 			int columnLength = ownLength;
-			if (!hanging && standsAsPlant(state)) {
+			if (!hanging && standsAsPlant(level, pos, state)) {
 				BlockPos bottom = columnBottom(anchor, level);
 				columnLength = columnLength(bottom, level);
 				stacked = !bottom.equals(anchor) || columnLength > ownLength;
@@ -1509,7 +1510,7 @@ public final class GpuFoliageRenderer {
 		private static BlockPos standingAnchor(BlockPos pos, ClientLevel level) {
 			// A plant's lower half may stand inside Snow! Real Magic's snow.
 			BlockState found = SnowRealMagicCompat.plantAt(level, pos);
-			if (!standsAsPlant(found)) {
+			if (!standsAsPlant(level, pos, found)) {
 				return null;
 			}
 			MultiBlockContributor multiblock = multiblockOf(found);
@@ -1518,13 +1519,13 @@ public final class GpuFoliageRenderer {
 
 		/**
 		 * Whether a block is a plant standing on its own: foliage the renderer sways from its base, not leaves, a field, a
-		 * block resting on leaves, a vine or anything hanging, which all follow rules of their own.
+		 * layer lying on a leaf, a vine or anything hanging, which all follow rules of their own.
 		 */
-		private static boolean standsAsPlant(BlockState state) {
+		private static boolean standsAsPlant(ClientLevel level, BlockPos pos, BlockState state) {
 			Block block = state.getBlock();
 			return GpuFoliageSplit.isFoliage(state) && !(block instanceof LeavesBlock)
 					&& !FacingPlants.isHanging(state) && !WavingWhitelist.wavesAsField(block)
-					&& !WavingWhitelist.restsOnLeaves(block) && !WavingWhitelist.followsLeaves(block);
+					&& !WavingWhitelist.followsLeaves(block) && !GpuFoliageSplit.restsOnWavingLeaves(level, pos, state);
 		}
 
 		/** Sway's multiblock topology for a block, or null for a plant of one block. */
@@ -5575,11 +5576,15 @@ public final class GpuFoliageRenderer {
 						anchor.waving = laden ? SNOW_LADEN_SWAY : 1.0F;
 						// A block of the waving whitelist waves as hard as its group says, and leaves as a field, which the wind
 						// reaches wherever it is so that neighbouring blocks never part.
-						anchor.waving *= WavingWhitelist.intensityOf(state.getBlock());
-						anchor.field = WavingWhitelist.wavesAsField(state.getBlock());
-						anchor.pinned = anchor.field
-								&& (state.getBlock() instanceof LeavesBlock || state.isCollisionShapeFullBlock(level, pos));
-						anchor.restY = WavingWhitelist.restsOnLeaves(state.getBlock()) ? pos.getY() : SwayAnchor.NOT_RESTING;
+						// A layer on a leaf -- snow, a carpet, a leaf pile -- waves as that leaf does; anywhere else as its own kind.
+						boolean resting = GpuFoliageSplit.restsOnWavingLeaves(level, pos, state);
+						anchor.waving *= resting ? WavingWhitelist.restingIntensity()
+								: WavingWhitelist.intensityOf(state.getBlock());
+						anchor.field = resting || WavingWhitelist.wavesAsField(state.getBlock());
+						// A layer on a leaf is pinned where that leaf is, reading the leaf's own corners, so the two never part.
+						anchor.pinned = anchor.field && (resting || state.getBlock() instanceof LeavesBlock
+								|| state.isCollisionShapeFullBlock(level, pos));
+						anchor.restY = resting ? pos.getY() : SwayAnchor.NOT_RESTING;
 						anchor.steady = anchor.field;
 						// Weighed down in calm weather only: the weather's wind moves it nearly as far as any other plant. A
 						// field under snow keeps the one weight for both, as its neighbours it must not part from.

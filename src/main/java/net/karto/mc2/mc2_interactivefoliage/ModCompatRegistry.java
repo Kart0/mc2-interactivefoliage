@@ -1087,7 +1087,7 @@ public class ModCompatRegistry {
 				"natures_spirit:willow_sapling",
 				"natures_spirit:yellow_maple_sapling"
 		);
-		// Its flowers, grasses, ferns, succulents, berries, sprouts, shiitake, turnip leaves and red moss carpet.
+		// Its flowers, grasses, ferns, succulents, berries, sprouts, shiitake and turnip leaves.
 		registerPlant(
 				"natures_spirit:anemone",
 				"natures_spirit:aureate_succulent",
@@ -1126,8 +1126,7 @@ public class ModCompatRegistry {
 				"natures_spirit:tiger_lily",
 				"natures_spirit:white_heather",
 				"natures_spirit:yellow_wildflower",
-				"natures_spirit:desert_turnip_stem",
-				"natures_spirit:red_moss_carpet"
+				"natures_spirit:desert_turnip_stem"
 		);
 		// Its tall flowers, grasses, ferns and cattails are two halves of one block, as tall grass is.
 		registerPlant(
@@ -1164,9 +1163,10 @@ public class ModCompatRegistry {
 				"natures_spirit:white_wisteria_vines_plant"
 		);
 		// Its azolla, helvola and lotus flowers wave on the water without Sway: see WavingWhitelist. Its leaves come in
-		// through #minecraft:leaves. Its succulents on walls, polypores and olive branches stick out of what holds them,
-		// its coconuts are hard fruit, its lotus stems stand under the water and its alluaudia is a trunk, so they are
-		// left alone.
+		// through #minecraft:leaves, and its red moss carpet lies still as every carpet does, moving only on a waving leaf
+		// (WavingWhitelist.restOnLeaves). Its succulents on walls, polypores and olive branches stick out of what holds
+		// them, its coconuts are hard fruit, its lotus stems stand under the water and its alluaudia is a trunk, so they
+		// are left alone.
 	}
 
 	// ------------------------------------------------------------------

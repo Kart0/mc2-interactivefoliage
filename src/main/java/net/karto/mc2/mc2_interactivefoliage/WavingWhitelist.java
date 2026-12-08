@@ -3,8 +3,16 @@ package net.karto.mc2.mc2_interactivefoliage;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 //? >=1.21.11 {
 import net.minecraft.resources.Identifier;
@@ -115,8 +123,8 @@ public final class WavingWhitelist {
 		general();
 		leaves();
 		followLeaves();
-		restOnLeaves();
 		tags();
+		restOnLeaves();
 		Map<Group, Integer> counts = new EnumMap<>(Group.class);
 		for (Group group : BLOCKS.values()) {
 			counts.merge(group, 1, Integer::sum);
@@ -126,23 +134,22 @@ public final class WavingWhitelist {
 		resolved = true;
 	}
 
-	/**
-	 * How hard this block waves: its group's intensity, the leaves' for a block resting on them (only drawn while it
-	 * does), or 1 for a block not on the whitelist.
-	 */
+	/** How hard this block waves: its group's intensity, or 1 for a block not on the whitelist. */
 	public static float intensityOf(Block block) {
-		if (restsOnLeaves(block)) {
-			return Group.LEAVES.intensity;
-		}
 		Group group = contains(block) ? BLOCKS.get(block) : null;
 		return group == null ? 1.0F : group.intensity;
 	}
 
-	/** Whether this block waves as a field, as a tree's leaves do, and what rests on them. */
+	/** How hard a block resting on the leaves waves while it lies on one: as hard as the leaves; see restsOnLeaves. */
+	public static float restingIntensity() {
+		return Group.LEAVES.intensity;
+	}
+
+	/**
+	 * Whether this block waves as a field, as a tree's leaves do. A block resting on a leaf waves as one there too, but
+	 * that depends on where it lies; see restsOnLeaves.
+	 */
 	public static boolean wavesAsField(Block block) {
-		if (restsOnLeaves(block)) {
-			return true;
-		}
 		Group group = contains(block) ? BLOCKS.get(block) : null;
 		return group != null && group.field;
 	}
@@ -158,7 +165,7 @@ public final class WavingWhitelist {
 
 	/**
 	 * Whether this block rests on the leaves: lying on top of one while they wave, it is drawn and waved with them, as
-	 * a field; anywhere else it stays as it is.
+	 * a field; anywhere else it stays as it is, or waves as its group says. See restOnLeaves().
 	 */
 	public static boolean restsOnLeaves(Block block) {
 		if (!resolved) {
@@ -427,20 +434,52 @@ public final class WavingWhitelist {
 	// ==================================================================
 	// Only on top of a leaf, and only while waving leaves is on: they then move exactly as the leaf under them, all
 	// over, so they never part from it. Anywhere else -- on the ground, on a roof -- they stay with the chunk mesh as
-	// they always have. Only vanilla's own tag is read for the carpets, which a mod's carpets join to be dyed, walked on
-	// and burnt as carpets are.
+	// they always have, or wave as their group says (a leaf pile). They are found by their kind rather than named, so
+	// every mod's carpets and layers come in: see isLayer. Leaves and what follows them are left out, having rules of
+	// their own.
 
 	private static void restOnLeaves() {
-		// Vanilla
-		rest(
-				"minecraft:snow",
-				"minecraft:moss_carpet",
-				"minecraft:pale_moss_carpet",
-				"biomesoplenty:glowing_moss_carpet"
-		);
-		restTag(
-				"minecraft:wool_carpets"
-		);
+		for (Block block : BuiltInRegistries.BLOCK) {
+			if (BLOCKS.get(block) != Group.LEAVES && !FOLLOWERS.contains(block) && isLayer(block)) {
+				RESTING.add(block);
+			}
+		}
+	}
+
+	/** How tall a layer may stand at most, in blocks: snow's single layer; a carpet is half of it. */
+	private static final double LAYER_HEIGHT = 2.0 / 16.0;
+	/** How far a shape's bounds may be off a whole block's and still count as reaching its edge. */
+	private static final double EDGE = 1.0E-4;
+
+	/**
+	 * Whether a block is a layer lying over the block under it: snow, a carpet, anything piled in layers (a leaf pile),
+	 * or a block whose shape covers the whole of the block under it no higher than a layer of snow. Rails lie as flat,
+	 * and are left out.
+	 */
+	private static boolean isLayer(Block block) {
+		if (block instanceof SnowLayerBlock || block instanceof CarpetBlock) {
+			return true;
+		}
+		if (block instanceof BaseRailBlock) {
+			return false;
+		}
+		for (Property<?> property : block.getStateDefinition().getProperties()) {
+			if (property.getName().equals("layers")) {
+				return true;
+			}
+		}
+		try {
+			VoxelShape shape = block.defaultBlockState().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+			if (shape.isEmpty()) {
+				return false;
+			}
+			AABB bounds = shape.bounds();
+			return bounds.minX < EDGE && bounds.minZ < EDGE && bounds.maxX > 1.0 - EDGE && bounds.maxZ > 1.0 - EDGE
+					&& bounds.minY < EDGE && bounds.maxY < LAYER_HEIGHT + EDGE;
+		} catch (RuntimeException e) {
+			// A block whose shape needs a world around it to be worked out is no layer this can tell.
+			return false;
+		}
 	}
 
 	// ==================================================================
@@ -470,19 +509,6 @@ public final class WavingWhitelist {
 		}
 	}
 
-	private static void rest(String... ids) {
-		for (String id : ids) {
-			//? >=1.21.11 {
-			Identifier key = Identifier.tryParse(id);
-			//?} else {
-			/*ResourceLocation key = ResourceLocation.tryParse(id);
-			*///?}
-			if (key != null) {
-				BuiltInRegistries.BLOCK.getOptional(key).ifPresent(RESTING::add);
-			}
-		}
-	}
-
 	private static void follow(String... ids) {
 		for (String id : ids) {
 			//? >=1.21.11 {
@@ -505,14 +531,6 @@ public final class WavingWhitelist {
 			List<String> ids = new ArrayList<>();
 			readTag(tag, ids, new HashSet<>());
 			add(group, ids.toArray(String[]::new));
-		}
-	}
-
-	private static void restTag(String... tags) {
-		for (String tag : tags) {
-			List<String> ids = new ArrayList<>();
-			readTag(tag, ids, new HashSet<>());
-			rest(ids.toArray(String[]::new));
 		}
 	}
 
