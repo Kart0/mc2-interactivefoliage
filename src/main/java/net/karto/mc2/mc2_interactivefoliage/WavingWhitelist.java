@@ -306,6 +306,15 @@ public final class WavingWhitelist {
 				"sizeable_foliage:big_crimson_roots",
 				"sizeable_foliage:big_warped_roots"
 		);
+		// Vibrant Journeys
+		add(Group.GENERAL,
+				"projectvibrantjourneys:blue_wildflowers",
+				"projectvibrantjourneys:mixed_wildflowers",
+				"projectvibrantjourneys:orange_wildflowers",
+				"projectvibrantjourneys:purple_wildflowers",
+				"projectvibrantjourneys:white_wildflowers",
+				"projectvibrantjourneys:yellow_wildflowers"
+		);
 	}
 
 	// ==================================================================

@@ -45,6 +45,7 @@ public class ModCompatRegistry {
 		registerNoMansLand();
 		registerSweetysGarden();
 		registerSizeableFoliage();
+		registerVibrantJourneys();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -352,6 +353,38 @@ public class ModCompatRegistry {
 		);
 		// Its big bushes only wave, without Sway: one block draws the whole bush and the blocks around it are empty, so
 		// only a quarter of it could be pushed. See WavingWhitelist.
+	}
+
+	// ------------------------------------------------------------------
+	// Vibrant Journeys
+	// ------------------------------------------------------------------
+
+	private static void registerVibrantJourneys() {
+		registerPlant(
+				"projectvibrantjourneys:short_grass",
+				"projectvibrantjourneys:beach_grass",
+				"projectvibrantjourneys:sandy_sprouts",
+				"projectvibrantjourneys:prickly_bush",
+				"projectvibrantjourneys:small_cactus",
+				"projectvibrantjourneys:crimson_nettle",
+				"projectvibrantjourneys:warped_nettle",
+				"projectvibrantjourneys:glowcap",
+				"projectvibrantjourneys:pink_lotus",
+				"projectvibrantjourneys:cattail",
+				"projectvibrantjourneys:reeds",
+				"projectvibrantjourneys:sea_oats",
+				"projectvibrantjourneys:watergrass"
+		);
+		// A cane of the nether that grows up in a column, as sugar cane does.
+		registerStackable(
+				"projectvibrantjourneys:cindercane"
+		);
+		registerHanging(
+				"projectvibrantjourneys:pink_vines",
+				"projectvibrantjourneys:pink_vines_plant"
+		);
+		// Its wildflowers wave without Sway, as vanilla's do: see WavingWhitelist. Its fallen leaves lie flat as vanilla's
+		// leaf litter does, and its fungi grow on bark, so both are left alone.
 	}
 
 	// ------------------------------------------------------------------
