@@ -53,6 +53,7 @@ public class ModCompatRegistry {
 		registerNeapolitan();
 		registerRegionsUnexplored();
 		registerHybridAquatic();
+		registerExtraDelight();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -839,6 +840,50 @@ public class ModCompatRegistry {
 		// Its jungle lily pad lies flat and still, and its coral fans on walls stand still, as vanilla's do. Its glass and
 		// tube sponges are solid shapes, and its clams, mussel beds and giant clam are shells; its anemones are drawn by
 		// their own animated renderer, and its plankton and marine snow are specks of light; so they are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// ExtraDelight
+	// ------------------------------------------------------------------
+
+	private static void registerExtraDelight() {
+		registerPlant(
+				"extradelight:apple_sapling",
+				"extradelight:cinnamon_sapling",
+				"extradelight:grapefruit_sapling",
+				"extradelight:hazelnut_sapling",
+				"extradelight:lemon_sapling",
+				"extradelight:lime_sapling",
+				"extradelight:orange_sapling",
+				"extradelight:wild_chili",
+				"extradelight:wild_cucumber",
+				"extradelight:wild_garlic",
+				"extradelight:wild_ginger",
+				"extradelight:wild_mallow_root",
+				"extradelight:wild_peanut",
+				"extradelight:wild_soybean",
+				"extradelight:wild_strawberry"
+		);
+		// Its crops and bushes keep one id as they grow.
+		registerPlant(
+				"extradelight:chili_crop",
+				"extradelight:cucumber_crop",
+				"extradelight:garlic_crop",
+				"extradelight:ginger_crop",
+				"extradelight:mallow_root_crop",
+				"extradelight:peanut_crop",
+				"extradelight:soybean_crop",
+				"extradelight:strawberry_crop",
+				"extradelight:mint_crop",
+				"extradelight:coffee_bush"
+		);
+		// Its corn grows two blocks tall, a block for the bottom and another for the top.
+		registerStackable(
+				"extradelight:corn_bottom",
+				"extradelight:corn_top"
+		);
+		// Its fruit leaves come in through #minecraft:leaves. Its petal litter lies flat and still, as vanilla's leaf
+		// litter does, and its wreaths and hanging bundles are decorations, so they are left alone.
 	}
 
 	// ------------------------------------------------------------------
