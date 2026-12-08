@@ -46,6 +46,7 @@ public class ModCompatRegistry {
 		registerSweetysGarden();
 		registerSizeableFoliage();
 		registerVibrantJourneys();
+		registerCulturalDelights();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -206,9 +207,12 @@ public class ModCompatRegistry {
 				"farmersdelight:wild_rice"
 		);
 
+		// Budding tomatoes grow into tomatoes, which climb a rope above them (on newer versions a block of its own): the climb bends with the plant as one stalk.
 		registerStackable(
 				"farmersdelight:rice",
-				"farmersdelight:rice_panicles"
+				"farmersdelight:rice_panicles",
+				"farmersdelight:tomatoes",
+				"farmersdelight:tomatoes_on_rope"
 		);
 	}
 
@@ -385,6 +389,36 @@ public class ModCompatRegistry {
 		);
 		// Its wildflowers wave without Sway, as vanilla's do: see WavingWhitelist. Its fallen leaves lie flat as vanilla's
 		// leaf litter does, and its fungi grow on bark, so both are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Cultural Delights
+	// ------------------------------------------------------------------
+
+	private static void registerCulturalDelights() {
+		registerPlant(
+				"culturaldelights:wild_beans",
+				"culturaldelights:wild_corn",
+				"culturaldelights:wild_cucumbers",
+				"culturaldelights:wild_eggplants",
+				"culturaldelights:mint",
+				"culturaldelights:agave",
+				"culturaldelights:avocado_sapling",
+				"culturaldelights:lemon_sapling",
+				"culturaldelights:cucumbers",
+				"culturaldelights:eggplants",
+				"culturaldelights:white_eggplants",
+				"culturaldelights:budding_beans"
+		);
+		// Corn grows up to three blocks of the same id, bottom, middle and top. Budding beans grow into beans, which climb
+		// a rope or a stick above them as other blocks: the climb bends with the plant under it as one stalk.
+		registerStackable(
+				"culturaldelights:corn",
+				"culturaldelights:beans",
+				"culturaldelights:rope_beans",
+				"culturaldelights:stick_beans"
+		);
+		// Its beanstalk is a block to build and stand on, and its leaves come in through #minecraft:leaves.
 	}
 
 	// ------------------------------------------------------------------
