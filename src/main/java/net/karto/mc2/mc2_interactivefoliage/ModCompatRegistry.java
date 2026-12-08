@@ -48,6 +48,7 @@ public class ModCompatRegistry {
 		registerVibrantJourneys();
 		registerCulturalDelights();
 		registerImmersiveWeathering();
+		registerHearthAndHarvest();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -435,6 +436,38 @@ public class ModCompatRegistry {
 		);
 		// Its leaf piles only wave, without Sway: see WavingWhitelist. Its ivy, moss and wall roots cling to walls flat as
 		// glow lichen does, so they are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Hearth & Harvest
+	// ------------------------------------------------------------------
+
+	private static void registerHearthAndHarvest() {
+		registerPlant(
+				"hearthandharvest:blue_mum",
+				"hearthandharvest:light_blue_mum",
+				"hearthandharvest:orange_mum",
+				"hearthandharvest:pink_mum",
+				"hearthandharvest:purple_mum",
+				"hearthandharvest:red_mum",
+				"hearthandharvest:white_mum",
+				"hearthandharvest:yellow_mum",
+				"hearthandharvest:wild_cotton",
+				"hearthandharvest:wild_green_grapes",
+				"hearthandharvest:wild_hops",
+				"hearthandharvest:wild_peanuts",
+				"hearthandharvest:wild_red_grapes",
+				"hearthandharvest:blueberry_bush",
+				"hearthandharvest:raspberry_bush",
+				"hearthandharvest:cotton",
+				"hearthandharvest:peanuts"
+		);
+		// Its corn grows up to three blocks of the same id, bottom, middle and top.
+		registerStackable(
+				"hearthandharvest:corn_stalk"
+		);
+		// Its grapes and hops grow on a trellis, a wooden frame joined to the trellises beside it, which would bend with
+		// them, so they are left alone.
 	}
 
 	// ------------------------------------------------------------------
