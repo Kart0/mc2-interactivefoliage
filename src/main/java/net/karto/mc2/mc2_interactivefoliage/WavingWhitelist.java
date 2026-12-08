@@ -329,6 +329,10 @@ public final class WavingWhitelist {
 				"immersive_weathering:spruce_leaf_pile",
 				"immersive_weathering:azalea_flower_pile"
 		);
+		// Bountiful Fares
+		add(Group.GENERAL,
+				"bountifulfares:chamomile_flowers"
+		);
 	}
 
 	// ==================================================================
@@ -338,7 +342,11 @@ public final class WavingWhitelist {
 	private static void leaves() {
 		// Vanilla and mods come in through #minecraft:leaves, in the tags below. Name a mod's leaves here only if it
 		// does not add them to that tag.
-		add(Group.LEAVES
+		add(Group.LEAVES,
+				// Bountiful Fares: a palm's fronds, on top of its crown and on its sides, reach out over the blocks
+				// around it
+				"bountifulfares:palm_frond",
+				"bountifulfares:wall_palm_frond"
 		);
 	}
 

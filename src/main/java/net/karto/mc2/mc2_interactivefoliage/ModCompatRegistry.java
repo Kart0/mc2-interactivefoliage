@@ -49,6 +49,7 @@ public class ModCompatRegistry {
 		registerCulturalDelights();
 		registerImmersiveWeathering();
 		registerHearthAndHarvest();
+		registerBountifulFares();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -468,6 +469,55 @@ public class ModCompatRegistry {
 		);
 		// Its grapes and hops grow on a trellis, a wooden frame joined to the trellises beside it, which would bend with
 		// them, so they are left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Bountiful Fares
+	// ------------------------------------------------------------------
+
+	private static void registerBountifulFares() {
+		registerPlant(
+				"bountifulfares:wild_wheat",
+				"bountifulfares:wild_carrots",
+				"bountifulfares:wild_potatoes",
+				"bountifulfares:wild_beetroots",
+				"bountifulfares:wild_leeks",
+				"bountifulfares:wild_maize",
+				"bountifulfares:honeysuckle",
+				"bountifulfares:violet_bellflower",
+				"bountifulfares:tea_shrub",
+				"bountifulfares:prismarine_blossom",
+				"bountifulfares:spongekin_sprout",
+				"bountifulfares:spongekin_stem",
+				"bountifulfares:scorchkin_stem",
+				"bountifulfares:leeks",
+				"bountifulfares:hoary_apple_sapling_crop",
+				"bountifulfares:apple_sapling",
+				"bountifulfares:golden_apple_sapling",
+				"bountifulfares:hoary_apple_sapling",
+				"bountifulfares:lemon_sapling",
+				"bountifulfares:orange_sapling",
+				"bountifulfares:plum_sapling",
+				"bountifulfares:walnut_sapling",
+				"bountifulfares:palm_sapling"
+		);
+		// Its maize grows two blocks of the same id, a lower and an upper half.
+		registerStackable(
+				"bountifulfares:maize_crop"
+		);
+		// Its fruit hangs under the leaves, and sways with them.
+		registerHanging(
+				"bountifulfares:hanging_apple",
+				"bountifulfares:hanging_golden_apple",
+				"bountifulfares:hanging_withered_golden_apple",
+				"bountifulfares:hanging_hoary_apple",
+				"bountifulfares:hanging_lemon",
+				"bountifulfares:hanging_orange",
+				"bountifulfares:hanging_plum",
+				"bountifulfares:hanging_walnuts"
+		);
+		// Its chamomile waves without Sway, as vanilla's wildflowers do, and its palm fronds wave as leaves: see
+		// WavingWhitelist. Its leaves come in through #minecraft:leaves, and its wild vines lie flat against a wall.
 	}
 
 	// ------------------------------------------------------------------
