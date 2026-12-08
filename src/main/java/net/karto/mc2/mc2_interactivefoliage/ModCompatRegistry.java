@@ -50,6 +50,7 @@ public class ModCompatRegistry {
 		registerImmersiveWeathering();
 		registerHearthAndHarvest();
 		registerBountifulFares();
+		registerNeapolitan();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -521,6 +522,25 @@ public class ModCompatRegistry {
 	}
 
 	// ------------------------------------------------------------------
+	// Neapolitan
+	// ------------------------------------------------------------------
+
+	private static void registerNeapolitan() {
+		registerPlant(
+				"neapolitan:strawberry_bush",
+				"neapolitan:mint",
+				"neapolitan:adzuki_sprouts"
+		);
+		// Its vanilla vine grows any way, a block for its tip and another for the rest: up from the ground it bends as a
+		// stalk, down from leaves it hangs, and out of a wall it stands still.
+		registerByFacing(
+				"neapolitan:vanilla_vine",
+				"neapolitan:vanilla_vine_plant"
+		);
+		// Its banana fronds wave as leaves: see WavingWhitelist. Its beanstalk is a block to build and climb.
+	}
+
+	// ------------------------------------------------------------------
 	// Extra vanilla blocks added in newer versions
 	// ------------------------------------------------------------------
 
@@ -604,6 +624,13 @@ public class ModCompatRegistry {
 						BuiltinBehaviors.multiplierKey(1.0F)
 				));
 			});
+		}
+	}
+
+	/** A plant that grows any way, told apart by its facing; see FacingPlants. */
+	private static void registerByFacing(String... ids) {
+		for (String id : ids) {
+			lookup(id).ifPresent(FacingPlants::register);
 		}
 	}
 

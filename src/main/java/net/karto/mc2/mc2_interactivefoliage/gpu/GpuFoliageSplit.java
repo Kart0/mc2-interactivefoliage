@@ -6,6 +6,7 @@ import com.github.razorplay01.sway.api.SwayAPI;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.karto.mc2.mc2_interactivefoliage.FacingPlants;
 import net.karto.mc2.mc2_interactivefoliage.FoliageBlacklist;
 import net.karto.mc2.mc2_interactivefoliage.WavingWhitelist;
 //? >=26.1.2 {
@@ -616,7 +617,8 @@ public final class GpuFoliageSplit {
 			}
 			foliage = known = found;
 		}
-		return known.contains(state.getBlock()) && !FoliageBlacklist.leftToChunkMesh(state);
+		return known.contains(state.getBlock()) && !FoliageBlacklist.leftToChunkMesh(state)
+				&& !FacingPlants.leftStill(state);
 	}
 
 	/**

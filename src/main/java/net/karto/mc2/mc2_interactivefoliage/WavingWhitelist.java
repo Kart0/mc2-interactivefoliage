@@ -346,7 +346,9 @@ public final class WavingWhitelist {
 				// Bountiful Fares: a palm's fronds, on top of its crown and on its sides, reach out over the blocks
 				// around it
 				"bountifulfares:palm_frond",
-				"bountifulfares:wall_palm_frond"
+				"bountifulfares:wall_palm_frond",
+				// Neapolitan: a banana plant's fronds, on top of its stalk and on its sides
+				"neapolitan:banana_frond"
 		);
 	}
 

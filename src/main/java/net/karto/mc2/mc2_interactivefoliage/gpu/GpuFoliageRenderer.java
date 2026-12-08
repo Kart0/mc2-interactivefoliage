@@ -6,7 +6,6 @@ import com.github.razorplay01.sway.api.SwayAPI;
 import com.github.razorplay01.sway.api.behavior.BehaviorPipeline;
 import com.github.razorplay01.sway.api.behavior.contributors.DeformationContributor;
 import com.github.razorplay01.sway.api.behavior.contributors.MultiBlockContributor;
-import com.github.razorplay01.sway.client.behavior.multiblock.HangingVineMultiblockBehavior;
 import com.github.razorplay01.sway.config.SwayConfig;
 //? >=26.2 {
 //? >=26.3 {
@@ -95,6 +94,7 @@ import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 /*import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 *///?}
+import net.karto.mc2.mc2_interactivefoliage.FacingPlants;
 import net.karto.mc2.mc2_interactivefoliage.FoliageBlacklist;
 import net.karto.mc2.mc2_interactivefoliage.FoliageSettings;
 import net.karto.mc2.mc2_interactivefoliage.ModTemplate;
@@ -1401,6 +1401,12 @@ public final class GpuFoliageRenderer {
 		 * blocks that touch move together. Nothing pushes it, and the wind reaches it wherever it is.
 		 */
 		private boolean field;
+		/**
+		 * Whether a field's corners touching a block that holds it still stand still; see pinAt. Only a field of whole
+		 * blocks: leaves, which would sink into the trunk or the ground as they waved. A frond -- a palm's, a banana
+		 * plant's -- is a flat sheet that reaches over the blocks around it, and one lying on the ground would never move.
+		 */
+		private boolean pinned;
 		/** Whether a push leaves the plant's sway as it is: a field, and what follows the leaves while they wave. */
 		private boolean steady;
 		/** Sway's own deformation for this plant, which decides how far a push moves each vertex. */
@@ -1421,7 +1427,7 @@ public final class GpuFoliageRenderer {
 
 		void prepare(BlockState state, BlockPos pos, ClientLevel level) {
 			this.level = level;
-			hanging = HangingVineMultiblockBehavior.isHangingVine(state);
+			hanging = FacingPlants.isHanging(state);
 			MultiBlockContributor multiblock = multiblockOf(state);
 			BlockPos anchor = multiblock == null ? pos : multiblock.getAnchorPosition(pos, state);
 			BehaviorPipeline pipeline = SwayAPI.getBehaviorPipeline(state.getBlock());
@@ -1517,7 +1523,7 @@ public final class GpuFoliageRenderer {
 		private static boolean standsAsPlant(BlockState state) {
 			Block block = state.getBlock();
 			return GpuFoliageSplit.isFoliage(state) && !(block instanceof LeavesBlock)
-					&& !HangingVineMultiblockBehavior.isHangingVine(state) && !WavingWhitelist.wavesAsField(block)
+					&& !FacingPlants.isHanging(state) && !WavingWhitelist.wavesAsField(block)
 					&& !WavingWhitelist.restsOnLeaves(block) && !WavingWhitelist.followsLeaves(block);
 		}
 
@@ -1672,7 +1678,7 @@ public final class GpuFoliageRenderer {
 		 * it reads alike and neighbouring leaves never part. A block hanging on the leaves is told the same; see leafHeldAt.
 		 */
 		float pinAt(float worldX, float worldY, float worldZ) {
-			return field ? cornerPin(worldX, worldY, worldZ) : 1.0F;
+			return pinned ? cornerPin(worldX, worldY, worldZ) : 1.0F;
 		}
 
 		/**
@@ -4837,7 +4843,7 @@ public final class GpuFoliageRenderer {
 						// Blocks that follow the leaves, and hanging plants, stay the renderer's either way, only waving
 						// differently.
 						if (sections[index].maybeHas(state -> WavingWhitelist.followsLeaves(state.getBlock())
-								|| HangingVineMultiblockBehavior.isHangingVine(state))) {
+								|| FacingPlants.isHanging(state))) {
 							markIfHeld(key);
 						}
 						continue;
@@ -5571,6 +5577,8 @@ public final class GpuFoliageRenderer {
 						// reaches wherever it is so that neighbouring blocks never part.
 						anchor.waving *= WavingWhitelist.intensityOf(state.getBlock());
 						anchor.field = WavingWhitelist.wavesAsField(state.getBlock());
+						anchor.pinned = anchor.field
+								&& (state.getBlock() instanceof LeavesBlock || state.isCollisionShapeFullBlock(level, pos));
 						anchor.restY = WavingWhitelist.restsOnLeaves(state.getBlock()) ? pos.getY() : SwayAnchor.NOT_RESTING;
 						anchor.steady = anchor.field;
 						// Weighed down in calm weather only: the weather's wind moves it nearly as far as any other plant. A
