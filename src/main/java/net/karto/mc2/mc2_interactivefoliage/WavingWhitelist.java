@@ -333,6 +333,12 @@ public final class WavingWhitelist {
 		add(Group.GENERAL,
 				"bountifulfares:chamomile_flowers"
 		);
+		// Regions Unexplored
+		add(Group.GENERAL,
+				"regions_unexplored:clover",
+				"regions_unexplored:orange_coneflower",
+				"regions_unexplored:purple_coneflower"
+		);
 	}
 
 	// ==================================================================
@@ -371,6 +377,13 @@ public final class WavingWhitelist {
 		// No Man's Land: a sheared vine's tip, which hangs at the bottom of a vine strand.
 		follow(
 				"nomansland:cut_vine"
+		);
+		// Regions Unexplored: flowers growing on the faces of its magnolia leaves, and hyacinth flowers on cave walls.
+		follow(
+				"regions_unexplored:blue_magnolia_flowers",
+				"regions_unexplored:pink_magnolia_flowers",
+				"regions_unexplored:white_magnolia_flowers",
+				"regions_unexplored:hyacinth_flowers"
 		);
 	}
 

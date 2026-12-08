@@ -51,6 +51,7 @@ public class ModCompatRegistry {
 		registerHearthAndHarvest();
 		registerBountifulFares();
 		registerNeapolitan();
+		registerRegionsUnexplored();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -538,6 +539,205 @@ public class ModCompatRegistry {
 				"neapolitan:vanilla_vine_plant"
 		);
 		// Its banana fronds wave as leaves: see WavingWhitelist. Its beanstalk is a block to build and climb.
+	}
+
+	// ------------------------------------------------------------------
+	// Regions Unexplored
+	// ------------------------------------------------------------------
+
+	private static void registerRegionsUnexplored() {
+		registerPlant(
+				"regions_unexplored:alpha_dandelion",
+				"regions_unexplored:alpha_rose",
+				"regions_unexplored:aster",
+				"regions_unexplored:bleeding_heart",
+				"regions_unexplored:daisy",
+				"regions_unexplored:dorcel",
+				"regions_unexplored:felicia_daisy",
+				"regions_unexplored:fireweed",
+				"regions_unexplored:hibiscus",
+				"regions_unexplored:hyssop",
+				"regions_unexplored:cave_hyssop",
+				"regions_unexplored:mallow",
+				"regions_unexplored:poppy_bush",
+				"regions_unexplored:salmon_poppy",
+				"regions_unexplored:salmon_poppy_bush",
+				"regions_unexplored:tsubaki",
+				"regions_unexplored:waratah",
+				"regions_unexplored:white_trillium",
+				"regions_unexplored:wilting_trillium",
+				"regions_unexplored:black_snowbelle",
+				"regions_unexplored:blue_snowbelle",
+				"regions_unexplored:brown_snowbelle",
+				"regions_unexplored:cyan_snowbelle",
+				"regions_unexplored:gray_snowbelle",
+				"regions_unexplored:green_snowbelle",
+				"regions_unexplored:light_blue_snowbelle",
+				"regions_unexplored:light_gray_snowbelle",
+				"regions_unexplored:lime_snowbelle",
+				"regions_unexplored:magenta_snowbelle",
+				"regions_unexplored:orange_snowbelle",
+				"regions_unexplored:pink_snowbelle",
+				"regions_unexplored:purple_snowbelle",
+				"regions_unexplored:red_snowbelle",
+				"regions_unexplored:white_snowbelle",
+				"regions_unexplored:yellow_snowbelle",
+				"regions_unexplored:blue_lupine",
+				"regions_unexplored:pink_lupine",
+				"regions_unexplored:purple_lupine",
+				"regions_unexplored:red_lupine",
+				"regions_unexplored:yellow_lupine",
+				"regions_unexplored:ashen_grass",
+				"regions_unexplored:frozen_grass",
+				"regions_unexplored:short_dead_grass",
+				"regions_unexplored:tall_dead_grass",
+				"regions_unexplored:short_sandy_grass",
+				"regions_unexplored:short_red_sandy_grass",
+				"regions_unexplored:bladed_grass",
+				"regions_unexplored:grass_sprouts",
+				"regions_unexplored:mycotoxic_grass",
+				"regions_unexplored:prismoss_sprout",
+				"regions_unexplored:mycotoxic_mushrooms",
+				"regions_unexplored:barrel_cactus",
+				"regions_unexplored:saguaro_cactus_flower",
+				"regions_unexplored:salmonberry_bush",
+				"regions_unexplored:blue_bioshroom",
+				"regions_unexplored:green_bioshroom",
+				"regions_unexplored:pink_bioshroom",
+				"regions_unexplored:yellow_bioshroom",
+				"regions_unexplored:cobalt_earlight",
+				"regions_unexplored:cobalt_roots",
+				"regions_unexplored:brimsprout",
+				"regions_unexplored:glistering_bloom",
+				"regions_unexplored:glistering_sprout",
+				"regions_unexplored:duckweed",
+				"regions_unexplored:flowering_lily_pad"
+		);
+		registerPlant(
+				"regions_unexplored:alpha_sapling",
+				"regions_unexplored:apple_oak_sapling",
+				"regions_unexplored:ashen_sapling",
+				"regions_unexplored:bamboo_sapling",
+				"regions_unexplored:baobab_sapling",
+				"regions_unexplored:blackwood_sapling",
+				"regions_unexplored:blue_magnolia_sapling",
+				"regions_unexplored:brimwood_sapling",
+				"regions_unexplored:cobalt_sapling",
+				"regions_unexplored:cypress_sapling",
+				"regions_unexplored:dead_pine_sapling",
+				"regions_unexplored:dead_sapling",
+				"regions_unexplored:eucalyptus_sapling",
+				"regions_unexplored:flowering_sapling",
+				"regions_unexplored:golden_larch_sapling",
+				"regions_unexplored:joshua_sapling",
+				"regions_unexplored:kapok_sapling",
+				"regions_unexplored:larch_sapling",
+				"regions_unexplored:lavender_wisteria_sapling",
+				"regions_unexplored:magnolia_sapling",
+				"regions_unexplored:maple_sapling",
+				"regions_unexplored:orange_maple_sapling",
+				"regions_unexplored:palm_sapling",
+				"regions_unexplored:pine_sapling",
+				"regions_unexplored:pink_magnolia_sapling",
+				"regions_unexplored:red_maple_sapling",
+				"regions_unexplored:redwood_sapling",
+				"regions_unexplored:salmon_wisteria_sapling",
+				"regions_unexplored:silver_birch_sapling",
+				"regions_unexplored:sky_wisteria_sapling",
+				"regions_unexplored:small_oak_sapling",
+				"regions_unexplored:socotra_sapling",
+				"regions_unexplored:white_magnolia_sapling",
+				"regions_unexplored:willow_sapling"
+		);
+		// Its shrubs and tall plants are two halves of one block, as tall grass is.
+		registerPlant(
+				"regions_unexplored:acacia_shrub",
+				"regions_unexplored:ashen_shrub",
+				"regions_unexplored:baobab_shrub",
+				"regions_unexplored:birch_shrub",
+				"regions_unexplored:blackwood_shrub",
+				"regions_unexplored:blue_magnolia_shrub",
+				"regions_unexplored:brimwood_shrub",
+				"regions_unexplored:cherry_shrub",
+				"regions_unexplored:cypress_shrub",
+				"regions_unexplored:dark_oak_shrub",
+				"regions_unexplored:dead_pine_shrub",
+				"regions_unexplored:dead_shrub",
+				"regions_unexplored:eucalyptus_shrub",
+				"regions_unexplored:flowering_shrub",
+				"regions_unexplored:golden_larch_shrub",
+				"regions_unexplored:joshua_shrub",
+				"regions_unexplored:jungle_shrub",
+				"regions_unexplored:kapok_shrub",
+				"regions_unexplored:larch_shrub",
+				"regions_unexplored:lavender_wisteria_shrub",
+				"regions_unexplored:magnolia_shrub",
+				"regions_unexplored:mangrove_shrub",
+				"regions_unexplored:maple_shrub",
+				"regions_unexplored:oak_shrub",
+				"regions_unexplored:orange_maple_shrub",
+				"regions_unexplored:palm_shrub",
+				"regions_unexplored:pine_shrub",
+				"regions_unexplored:pink_magnolia_shrub",
+				"regions_unexplored:red_maple_shrub",
+				"regions_unexplored:redwood_shrub",
+				"regions_unexplored:salmon_wisteria_shrub",
+				"regions_unexplored:silver_birch_shrub",
+				"regions_unexplored:sky_wisteria_shrub",
+				"regions_unexplored:socotra_shrub",
+				"regions_unexplored:spruce_shrub",
+				"regions_unexplored:white_magnolia_shrub",
+				"regions_unexplored:willow_shrub"
+		);
+		registerPlant(
+				"regions_unexplored:barley",
+				"regions_unexplored:cattail",
+				"regions_unexplored:corpse_flower",
+				"regions_unexplored:day_lily",
+				"regions_unexplored:dusktrap",
+				"regions_unexplored:glister_bulb",
+				"regions_unexplored:glister_spire",
+				"regions_unexplored:meadow_sage",
+				"regions_unexplored:mycotoxic_daisy",
+				"regions_unexplored:elephant_ear",
+				"regions_unexplored:tassel",
+				"regions_unexplored:tall_sandy_grass",
+				"regions_unexplored:tall_red_sandy_grass",
+				"regions_unexplored:bladed_tall_grass",
+				"regions_unexplored:windswept_grass",
+				"regions_unexplored:tall_blue_bioshroom",
+				"regions_unexplored:tall_green_bioshroom",
+				"regions_unexplored:tall_pink_bioshroom",
+				"regions_unexplored:tall_yellow_bioshroom",
+				"regions_unexplored:tall_cobalt_earlight"
+		);
+		// Its moss, vines and earlights all grow down from what they hang on, a block for the tip and another for the rest.
+		registerHanging(
+				"regions_unexplored:spanish_moss",
+				"regions_unexplored:spanish_moss_plant",
+				"regions_unexplored:kapok_vines",
+				"regions_unexplored:kapok_vines_plant",
+				"regions_unexplored:dropleaf",
+				"regions_unexplored:dropleaf_plant",
+				"regions_unexplored:hanging_earlight",
+				"regions_unexplored:hanging_earlight_plant",
+				"regions_unexplored:glistering_ivy",
+				"regions_unexplored:glistering_ivy_plant",
+				"regions_unexplored:lavender_wisteria_vines",
+				"regions_unexplored:salmon_wisteria_vines",
+				"regions_unexplored:sky_wisteria_vines"
+		);
+		// Flowers growing on the faces of its magnolia leaves, and hyacinth flowers on cave walls: as vines, they move as
+		// the leaves behind them do and stand still on stone; see WavingWhitelist.followLeaves.
+		registerHanging(
+				"regions_unexplored:blue_magnolia_flowers",
+				"regions_unexplored:pink_magnolia_flowers",
+				"regions_unexplored:white_magnolia_flowers",
+				"regions_unexplored:hyacinth_flowers"
+		);
+		// Its coneflowers and clover wave without Sway: see WavingWhitelist. Its leaf litter lies flat and still, as
+		// vanilla's does. Its leaves come in through #minecraft:leaves. Its branches and beards stick
+		// out of trunks, and its giant lily pad spreads over four blocks of water, so they are left alone.
 	}
 
 	// ------------------------------------------------------------------
