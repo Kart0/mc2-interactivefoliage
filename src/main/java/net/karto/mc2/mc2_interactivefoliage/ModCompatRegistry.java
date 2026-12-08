@@ -56,6 +56,7 @@ public class ModCompatRegistry {
 		registerExtraDelight();
 		registerBiomesWeveGone();
 		registerNaturesSpirit();
+		registerCobblemon();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -1166,6 +1167,67 @@ public class ModCompatRegistry {
 		// through #minecraft:leaves. Its succulents on walls, polypores and olive branches stick out of what holds them,
 		// its coconuts are hard fruit, its lotus stems stand under the water and its alluaudia is a trunk, so they are
 		// left alone.
+	}
+
+	// ------------------------------------------------------------------
+	// Cobblemon
+	// ------------------------------------------------------------------
+
+	private static void registerCobblemon() {
+		registerPlant(
+				"cobblemon:black_apricorn_sapling",
+				"cobblemon:blue_apricorn_sapling",
+				"cobblemon:green_apricorn_sapling",
+				"cobblemon:pink_apricorn_sapling",
+				"cobblemon:red_apricorn_sapling",
+				"cobblemon:white_apricorn_sapling",
+				"cobblemon:yellow_apricorn_sapling",
+				"cobblemon:saccharine_sapling"
+		);
+		// Its mints, galarica nut bush, flowers and crops keep one id as they grow; its medicinal leek grows out of water.
+		registerPlant(
+				"cobblemon:red_mint",
+				"cobblemon:blue_mint",
+				"cobblemon:cyan_mint",
+				"cobblemon:pink_mint",
+				"cobblemon:green_mint",
+				"cobblemon:white_mint",
+				"cobblemon:galarica_nut_bush",
+				"cobblemon:pep_up_flower",
+				"cobblemon:medicinal_leek",
+				"cobblemon:revival_herb",
+				"cobblemon:vivichoke_seeds"
+		);
+		// Its hearty grains, terrain seeds and tall flowers are two halves of one block, as tall grass is.
+		registerPlant(
+				"cobblemon:hearty_grains",
+				"cobblemon:electric_seed",
+				"cobblemon:grassy_seed",
+				"cobblemon:misty_seed",
+				"cobblemon:psychic_seed",
+				"cobblemon:lobaila",
+				"cobblemon:lucibell",
+				"cobblemon:mistleaf",
+				"cobblemon:verdroot",
+				"cobblemon:voltaconia"
+		);
+		// Its wistensu grows down from what it hangs on, a block for the tip and another for the rest, and its big and
+		// energy roots hang from the ceiling.
+		registerHanging(
+				"cobblemon:wistensu",
+				"cobblemon:wistensu_vine",
+				"cobblemon:big_root",
+				"cobblemon:energy_root"
+		);
+		// Its pauvillea grows any way: up from the ground it sways, down from a ceiling it hangs, and on a wall it stands
+		// still.
+		registerByFacing(
+				"cobblemon:pauvillea"
+		);
+		// Its pomohana waves without Sway, as vanilla's pink petals do: see WavingWhitelist. Its leaves come in through
+		// #minecraft:leaves. Its berry bushes draw their berries with their own renderer, which would not follow a
+		// swaying bush; its apricorns stick out of the leaves' sides, its luminous moss lies flat on walls and its mint
+		// leaf litter on the ground; so they are left alone.
 	}
 
 	// ------------------------------------------------------------------

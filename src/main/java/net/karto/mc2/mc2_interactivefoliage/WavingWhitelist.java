@@ -363,6 +363,10 @@ public final class WavingWhitelist {
 				"natures_spirit:helvola",
 				"natures_spirit:lotus_flower"
 		);
+		// Cobblemon
+		add(Group.GENERAL,
+				"cobblemon:pomohana"
+		);
 	}
 
 	// ==================================================================
