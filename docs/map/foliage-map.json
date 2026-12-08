@@ -146,7 +146,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5827,
+     "lines": 5879,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -171,7 +171,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5827,
+     "lines": 5879,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -197,7 +197,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5827,
+     "lines": 5879,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -232,7 +232,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5827,
+     "lines": 5879,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -258,7 +258,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5827,
+     "lines": 5879,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -280,7 +280,7 @@
    "fileInfo": {
     "gpu/GpuFoliageSplit.java": {
      "kind": "java",
-     "lines": 707,
+     "lines": 709,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -410,7 +410,7 @@
     },
     "gpu/GpuFoliageSplit.java": {
      "kind": "java",
-     "lines": 707,
+     "lines": 709,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -577,10 +577,14 @@
    "group": "motion",
    "kind": "component",
    "files": [
-    "ModCompatRegistry.java"
+    "ModCompatRegistry.java",
+    "FacingPlants.java"
    ],
    "summary": "Registers third-party mods' plants with Sway (by id, skipped when the mod is absent), which also makes them GPU foliage.",
    "details": [
+    "One section per mod, each tested in game with a datapack of test rows (2.2.2 pass, 2026-12-08): Sweety's Garden, Sizeable Foliage, Vibrant Journeys, Cultural Delights, Immersive Weathering, Hearth & Harvest, Bountiful Fares, Neapolitan, Regions Unexplored, Hybrid Aquatic, ExtraDelight, Oh The Biomes We've Gone, Nature's Spirit, Cobblemon. Helpers: registerPlant, registerStackable (a column of any ids in the set bends as one stalk; crops that change id as they grow list every stage), registerHanging (vines, hanging fruit, roots), registerByFacing. What should only wave goes to WavingWhitelist instead (petals, patches, floating plants, mod fronds as LEAVES); flat litter, wall growths and hard fruit are left alone.",
+    "FacingPlants: a block that grows any way, told apart by its facing (Neapolitan's vanilla vine, Cobblemon's pauvillea). It joins both Sway's sugar-cane and hanging-vine sets, wrapped so the stalk behaviour applies only facing up and the hanging one only facing down; facing a wall it stands still (GpuFoliageSplit.isFoliage leaves it to the chunk), and GpuFoliageRenderer asks FacingPlants.isHanging instead of Sway's isHangingVine.",
+    "A LEAVES-group block that is not a whole block (a frond lying on the ground) is not corner-pinned: only leaves and full-collision blocks pin (anchor.pinned), so a size-1 frond still waves.",
     "Plants of newer versions a backport mod adds to an older one under vanilla's own ids (VanillaBackport: bush, firefly bush, dry grasses, eyeblossoms, cactus flower, pale oak sapling) are registered by id too, where Sway does not know them already (registerPlantIfNew): Sway only knows the plants of the version it is built for. No mod is named.",
     "Before 1.21.4 a model cannot say a part of it glows, so VanillaBackport wraps the block's model and draws a second one over it at full light through Fabric's rendering API alone. The mesher goes through vanilla's path and only saw the first: on Fabric before 1.21.11 it finds that second model by the wrapper's shape (a field called emissiveModel, GpuFoliageRenderer.emissiveLayerOf) and meshes it too, every vertex at full light (FoliageVertexWriter.fullBright), its animated texture marked for Sodium. Tested on 1.21.1 Fabric.",
     "No Man's Land's cut_vine (a sheared vine's tip, a block of its own) is registered as hanging and follows the leaves, as BOP's willow vine."
@@ -591,7 +595,12 @@
    "fileInfo": {
     "ModCompatRegistry.java": {
      "kind": "java",
-     "lines": 446,
+     "lines": 1372,
+     "guard": ""
+    },
+    "FacingPlants.java": {
+     "kind": "java",
+     "lines": 208,
      "guard": ""
     }
    }
@@ -687,7 +696,7 @@
    "fileInfo": {
     "WavingWhitelist.java": {
      "kind": "java",
-     "lines": 454,
+     "lines": 555,
      "guard": "//? >=1.21.11 {"
     }
    }
@@ -1533,7 +1542,7 @@
     },
     "ModCompatRegistry.java": {
      "kind": "java",
-     "lines": 446,
+     "lines": 1372,
      "guard": ""
     }
    }
@@ -2938,6 +2947,11 @@
    "lines": 167,
    "guard": "//? >=1.21.11 {"
   },
+  "FacingPlants.java": {
+   "kind": "java",
+   "lines": 208,
+   "guard": ""
+  },
   "FoliageBlacklist.java": {
    "kind": "java",
    "lines": 245,
@@ -2980,12 +2994,12 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5827,
+   "lines": 5879,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {
    "kind": "java",
-   "lines": 707,
+   "lines": 709,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/IrisCompat.java": {
@@ -3215,7 +3229,7 @@
   },
   "ModCompatRegistry.java": {
    "kind": "java",
-   "lines": 446,
+   "lines": 1372,
    "guard": ""
   },
   "ModTemplate.java": {
@@ -3330,7 +3344,7 @@
   },
   "WavingWhitelist.java": {
    "kind": "java",
-   "lines": 454,
+   "lines": 555,
    "guard": "//? >=1.21.11 {"
   },
   "shaders/core/foliage.fsh": {

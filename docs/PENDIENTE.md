@@ -40,27 +40,28 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 ## Small drops: plants of other mods
 
 Block registration only (`ModCompatRegistry`), so these can go out as small releases on their own. Already known:
-Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real Magic.
+Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real Magic. The 2.2.2 pass (branch
+`hotfix-2.2.2`, 2026-12-07/08) added the fourteen ticked below, each tested in game with a datapack of test rows.
 
-- [ ] Regions Unexplored -- Dreigin. Promised for "the next update".
+- [x] Regions Unexplored -- Dreigin. Promised for "the next update". Done 2026-12-08 (854cef3).
   https://www.curseforge.com/minecraft/mc-mods/regions-unexplored
-- [ ] Oh The Biomes We've Gone -- jaydonthewarrior. Promised.
+- [x] Oh The Biomes We've Gone -- jaydonthewarrior. Promised. Done 2026-12-08 (eb88d77).
   https://www.curseforge.com/minecraft/mc-mods/oh-the-biomes-weve-gone
-- [ ] Sizeable Foliage -- jaydonthewarrior. Promised.
+- [x] Sizeable Foliage -- jaydonthewarrior. Promised. Done 2026-12-08 (b76cd2d).
   https://www.curseforge.com/minecraft/mc-mods/sizeable-foliage
-- [ ] Project: Vibrant Journeys -- jaydonthewarrior. Promised.
+- [x] Project: Vibrant Journeys -- jaydonthewarrior. Promised. Done 2026-12-08 (9a90f2c).
   https://www.curseforge.com/minecraft/mc-mods/project-vibrant-journeys
-- [ ] Immersive Weathering -- jaydonthewarrior. Not answered yet.
+- [x] Immersive Weathering -- jaydonthewarrior. Not answered yet. Done 2026-12-08 (47eb526).
   https://www.curseforge.com/minecraft/mc-mods/immersive-weathering-forge
-- [ ] Cobblemon -- asked for by the user, 2026-10-12.
-- [ ] Nature's Spirit -- MythicalMontie, 2026-10-15 (answered "already in the list").
+- [x] Cobblemon -- asked for by the user, 2026-10-12. Done 2026-12-08 (9509ad3).
+- [x] Nature's Spirit -- MythicalMontie, 2026-10-15 (answered "already in the list"). Done 2026-12-08 (d1cdfbc).
   https://www.curseforge.com/minecraft/mc-mods/natures-spirit
-- [ ] Neapolitan, its strawberry bushes -- RedBlueLion, GitHub issue 31. Also asks how to make a block sway through
-  the Sway API.
+- [x] Neapolitan, its strawberry bushes -- RedBlueLion, GitHub issue 31. Also asks how to make a block sway through
+  the Sway API. Done 2026-12-08 (a3077a1).
 - [ ] Modded foliage in general -- StayStrange, Mysticpasta1. Ask which mods when they come back.
-- [ ] Hybrid Aquatic, Hearth and Harvest, Extra Delight -- Maltshakes, CurseForge 2026-10-20.
-- [ ] Cultural Delights -- Ebaync, CurseForge 2026-11-16.
-- [ ] Bountiful Fares, Sweety's Garden -- Hikine, CurseForge 2026-10-24.
+- [x] Hybrid Aquatic, Hearth and Harvest, Extra Delight -- Maltshakes, CurseForge 2026-10-20. Done 2026-12-08 (c90a7ae, 4f3fe93, e1a1fd2).
+- [x] Cultural Delights -- Ebaync, CurseForge 2026-11-16. Done 2026-12-08 (3c4d5db).
+- [x] Bountiful Fares, Sweety's Garden -- Hikine, CurseForge 2026-10-24. Done 2026-12-08 (6d87640, f88cb5a).
 
 ## Compatibility layers
 
