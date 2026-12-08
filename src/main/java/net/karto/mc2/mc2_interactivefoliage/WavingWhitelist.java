@@ -315,6 +315,20 @@ public final class WavingWhitelist {
 				"projectvibrantjourneys:white_wildflowers",
 				"projectvibrantjourneys:yellow_wildflowers"
 		);
+		// Immersive Weathering: its leaf piles lie on the ground in layers and wave without Sway
+		add(Group.GENERAL,
+				"immersive_weathering:acacia_leaf_pile",
+				"immersive_weathering:azalea_leaf_pile",
+				"immersive_weathering:birch_leaf_pile",
+				"immersive_weathering:cherry_leaf_pile",
+				"immersive_weathering:dark_oak_leaf_pile",
+				"immersive_weathering:flowering_azalea_leaf_pile",
+				"immersive_weathering:jungle_leaf_pile",
+				"immersive_weathering:mangrove_leaf_pile",
+				"immersive_weathering:oak_leaf_pile",
+				"immersive_weathering:spruce_leaf_pile",
+				"immersive_weathering:azalea_flower_pile"
+		);
 	}
 
 	// ==================================================================

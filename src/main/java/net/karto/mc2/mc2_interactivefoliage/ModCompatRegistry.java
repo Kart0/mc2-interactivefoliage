@@ -47,6 +47,7 @@ public class ModCompatRegistry {
 		registerSizeableFoliage();
 		registerVibrantJourneys();
 		registerCulturalDelights();
+		registerImmersiveWeathering();
 		registerExtraVanilla();
 		registerSnowRealMagic();
 
@@ -419,6 +420,21 @@ public class ModCompatRegistry {
 				"culturaldelights:stick_beans"
 		);
 		// Its beanstalk is a block to build and stand on, and its leaves come in through #minecraft:leaves.
+	}
+
+	// ------------------------------------------------------------------
+	// Immersive Weathering
+	// ------------------------------------------------------------------
+
+	private static void registerImmersiveWeathering() {
+		registerPlant(
+				"immersive_weathering:dune_grass",
+				"immersive_weathering:frosty_grass",
+				"immersive_weathering:frosty_fern",
+				"immersive_weathering:weeds"
+		);
+		// Its leaf piles only wave, without Sway: see WavingWhitelist. Its ivy, moss and wall roots cling to walls flat as
+		// glow lichen does, so they are left alone.
 	}
 
 	// ------------------------------------------------------------------
