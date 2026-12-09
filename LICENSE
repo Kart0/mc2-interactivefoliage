@@ -9,8 +9,9 @@ All rights reserved.
 
 ## Scope
 
-This License is the general license of every project released by **MC2**. It applies to each project that includes it
-or names it as its license, and each such project is "the Software" for the purposes of this License.
+This License is the general license of every project released by **MC2**: mods, resource packs, data packs, shader
+packs, and any other work. It applies to each project that includes it or names it as its license, and each such project
+is "the Software" for the purposes of this License.
 
 ---
 
@@ -40,7 +41,8 @@ You may:
 * Create videos, livestreams, screenshots, reviews, benchmarks, tutorials, and other content featuring the Software,
   monetized or not.
 * Create and distribute add-ons, compatibility mods, data packs, resource packs, shader packs, and configuration files
-  that work with the Software, provided that they do not include, copy, or modify any part of the Software.
+  that work with the Software, including compatibility and add-on packs for an MC2 resource pack, provided that they do
+  not include, copy, or modify any part of the Software (its code or its assets).
 
 ---
 
@@ -60,7 +62,8 @@ You may not:
 * Redistribute the Software outside of its Official Distribution Channels.
 * Redistribute modified versions of the Software.
 * Publicly distribute derivative works based on the Software without the Licensor's prior written permission.
-* Copy, reuse, adapt, or incorporate any portion of the Software into another project.
+* Copy, reuse, adapt, or incorporate any portion of the Software, its code or its assets (textures, models, sounds,
+  shaders, and the like), into another project.
 * Remove, modify, or obscure any copyright, license, trademark, or attribution notices.
 * Claim authorship or ownership of the Software or any portion of it.
 
@@ -170,8 +173,8 @@ remaining provisions stay in full force.
 ## Definitions
 
 **Software** means a project distributed by the Licensor under this License, including its source code (if provided),
-binaries, assets, documentation, configuration files, accompanying materials, and any updates released under this
-License.
+binaries, assets (textures, models, sounds, shaders, and the like), documentation, configuration files, accompanying
+materials, and any updates released under this License.
 
 **Licensor** means **MC2**, represented publicly by its author under the name **KartillO**.
 
