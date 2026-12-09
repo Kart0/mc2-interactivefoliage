@@ -88,8 +88,6 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
       2.2.0. The 26.3 issue reporter (cbbg crash) runs it and sees stutter.
 - [ ] Luxium -- on the author's list.
 - [ ] Windlink -- one request; answered "maybe in the future". https://modrinth.com/mod/windlink
-- [ ] Shine (NeoForge 1.21.1, Shine 2.0.2, Sodium 0.8.13) -- akato-the-dragon, GitHub issue 41: the foliage and plants
-      glow. Not looked at.
 - [ ] Better Foliage / RLCraft-style foliage mods -- Flockofbunnies, CurseForge 2026-11-26.
 - [ ] Put A Plug In it! (PAPI) on 26.3 with the game's Vulkan backend -- Capp, Discord: GPU foliage invisible, likely
       PAPI. Belongs with the Vulkan research of item 1 above.
@@ -157,6 +155,10 @@ Biomes O' Plenty, Serene Shrubbery, No Man's Land, Farmer's Delight, Snow! Real 
 - [ ] Snow! Real Magic on 1.21.11, 26.2 and 26.3, once it ships for them.
 
 ## Closed, not to be reopened
+
+- Shine and ImmersiveFX: no support of any kind, the user's call (2026-12-08): they took other developers' assets and
+  systems, original file names included. Requests get a polite refusal ("no support for mods with stolen content");
+  GitHub issue 41 (akato-the-dragon, Shine) is answered so with the release after 2.3.0.
 
 - VulkanMod on 1.20.1: dropped. VulkanMod is supported from 1.21.1 to 26.1.2.
 - VanillaBackport with VulkanMod: not worked around.
