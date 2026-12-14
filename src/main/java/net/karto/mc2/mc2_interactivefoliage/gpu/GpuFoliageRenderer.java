@@ -4683,6 +4683,56 @@ public final class GpuFoliageRenderer {
 	private static boolean bloomAsked;
 	private static java.util.function.Predicate<BlockState> bloomGlowing;
 
+	/**
+	 * Bloom's coloured light: block light tinted by the lights around, the torch's orange, the soul torch's blue. Bloom
+	 * rewrites the terrain's vertex shaders for it as they load, which the renderer's own copies never go through, so it
+	 * shares the rewriting through Fabric's object share, under these keys, and the copies are handed to it once built,
+	 * after Polytone's. The rewritten shader works the tint out where the vertex ends up, swayed, and Bloom hands every
+	 * program that has it the light's data itself. Without Bloom, or where it cannot read the shader, the copy is left
+	 * as it was and keeps the game's light.
+	 */
+	private static final String BLOOM_SODIUM_LIGHT = "mc2_vbloom:colored_light_sodium_vertex";
+	private static final String BLOOM_VANILLA_LIGHT = "mc2_vbloom:colored_light_vanilla_vertex";
+	private static boolean bloomLightAsked;
+	private static java.util.function.UnaryOperator<String> bloomSodiumLight;
+	private static java.util.function.BiFunction<String, String, String> bloomVanillaLight;
+
+	/**
+	 * The copy of Sodium's chunk vertex shader with Bloom's coloured light in it, or as it was. Read by Sodium's names: the
+	 * region's offset is still named so, pointed at the renderer's by a define, so the tint is read where the vertex is.
+	 */
+	static String withBloomLight(String sodiumVertex) {
+		askBloomLight();
+		return sodiumVertex != null && bloomSodiumLight != null ? bloomSodiumLight.apply(sodiumVertex) : sodiumVertex;
+	}
+
+	/** The spliced terrain vertex shader with Bloom's coloured light in it, read at the given position, or as it was. */
+	static String withBloomLight(String terrainVertex, String swayedPosition) {
+		askBloomLight();
+		return terrainVertex != null && bloomVanillaLight != null
+				? bloomVanillaLight.apply(terrainVertex, swayedPosition) : terrainVertex;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void askBloomLight() {
+		if (bloomLightAsked) {
+			return;
+		}
+		bloomLightAsked = true;
+		//? fabric {
+		if (!BLOOM) {
+			return;
+		}
+		net.fabricmc.loader.api.ObjectShare share = net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare();
+		if (share.get(BLOOM_SODIUM_LIGHT) instanceof java.util.function.UnaryOperator<?> sodium) {
+			bloomSodiumLight = (java.util.function.UnaryOperator<String>) sodium;
+		}
+		if (share.get(BLOOM_VANILLA_LIGHT) instanceof java.util.function.BiFunction<?, ?, ?> vanilla) {
+			bloomVanillaLight = (java.util.function.BiFunction<String, String, String>) vanilla;
+		}
+		//?}
+	}
+
 	private static void addGlowDraw(int regionIndex, int firstVertex, int vertexCount) {
 		while (vertexCount > 0) {
 			int piece = Math.min(vertexCount, MOST_VERTICES_A_DRAW);

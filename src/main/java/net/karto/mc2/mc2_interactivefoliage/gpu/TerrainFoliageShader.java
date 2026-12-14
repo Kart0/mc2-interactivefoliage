@@ -75,6 +75,8 @@ final class TerrainFoliageShader {
 			    mc2_terrainMain();
 			}
 			""";
+	/** Where the vertex is drawn, swayed, relative to the camera, once the new main has run; Bloom reads its light there. */
+	private static final String SWAYED_POSITION = "mc2_Position + vec3(ChunkPosition - CameraBlockPos) + CameraOffset";
 
 	//? >=26.3 {
 	/**
@@ -136,7 +138,7 @@ final class TerrainFoliageShader {
 			ModTemplate.LOGGER.warn("The terrain vertex shader in use can't be read by the GPU foliage renderer; foliage "
 					+ "near the player is drawn with the renderer's own shaders, which may not match a resource pack's look");
 		}
-		return spliced;
+		return GpuFoliageRenderer.withBloomLight(spliced, SWAYED_POSITION);
 	};
 	*///?}
 
@@ -193,7 +195,8 @@ final class TerrainFoliageShader {
 		String vertexSource = read(VERTEX_FILE);
 		String terrainVertex = vertexSource == null ? null : expand(vertexSource, VERTEX_FILE, included);
 		String spliced = terrainVertex == null ? null : splice(terrainVertex, ADDITIONS);
-		String vertex = spliced == null ? null : expand(spliced, VERTEX_FILE, included);
+		String vertex = spliced == null ? null
+				: GpuFoliageRenderer.withBloomLight(expand(spliced, VERTEX_FILE, included), SWAYED_POSITION);
 		String fragmentSource = read(FRAGMENT_FILE);
 		String fragment = fragmentSource == null ? null : expand(fragmentSource, FRAGMENT_FILE, new HashSet<>());
 		if (vertex == null || fragment == null) {
