@@ -46,12 +46,21 @@ import java.util.Map;
 public abstract class ModifyBakingResultMixin {
 
 	@Inject(method = "onModifyBakingResult", at = @At("TAIL"))
-	//? >=1.21.11 {
+	//? >=26.4 {
+	/^// 26.4 hands the hook the material baker and the item atlas's preparations as well.
 	private static void mc2$wrapFoliageModels(ModelBakery.BakingResult result,
+			net.minecraft.client.resources.model.sprite.MaterialBaker materials,
+			net.minecraft.client.renderer.texture.SpriteLoader.Preparations blockSprites,
+			net.minecraft.client.renderer.texture.SpriteLoader.Preparations itemSprites, ModelBakery bakery,
+			CallbackInfo ci) {
+		NeoforgeFoliageHooks.wrapModels(result.blockStateModels());
+	}
+	^///?} elif >=1.21.11 {
+	/^private static void mc2$wrapFoliageModels(ModelBakery.BakingResult result,
 			net.minecraft.client.renderer.texture.SpriteLoader.Preparations sprites, ModelBakery bakery, CallbackInfo ci) {
 		NeoforgeFoliageHooks.wrapModels(result.blockStateModels());
 	}
-	//?} else {
+	^///?} else {
 	/^private static void mc2$wrapFoliageModels(
 			Map<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel> models,
 			Map<net.minecraft.resources.ResourceLocation, net.minecraft.client.resources.model.AtlasSet.StitchResult> atlases,

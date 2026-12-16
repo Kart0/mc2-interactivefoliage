@@ -5976,7 +5976,12 @@ public final class GpuFoliageRenderer {
 							burstAnchorNanos += System.nanoTime() - anchorStart;
 						}
 						// Another mod may draw the plant lower than its block, as the chunk mesh shows it.
+						//? neoforge && >=26.1.2 {
+						/*float lift = TerrainSlabsCompat.meshOffsetY(level, pos, state,
+								GpuFoliageSplit.modelFor(state, models.get(state))) + raised;
+						*///?} else {
 						float lift = TerrainSlabsCompat.offsetY(level, pos, state) + raised;
+						//?}
 						//? iris {
 						if (meshedForShaderPack) {
 							// The pack reads which block each vertex belongs to, and where its centre is, as it does on the

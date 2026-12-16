@@ -117,6 +117,15 @@ deps.sodium = "zg4YQ9EL"
 deps.sway = "XM676SHi"
 publish.additionalVersions = ["26.1.1", "26.1"]
 
+[neoforge."26.4"]
+deps.minecraft = "26.4"
+deps.neoforge = "26.4.0.34-beta"
+deps.sway = "hL0TyW5R"
+# Compiled against only, shipped by nobody. There is no Iris for NeoForge 26.4 yet: the Fabric build's classes are the
+# same ones the shader pack support reaches, so it is compiled against that. Sodium 0.9.4+mc26.4 for NeoForge.
+deps.iris = "ZPKMScvh"
+deps.sodium = "dlZOrj9H"
+
 [neoforge."26.3"]
 deps.minecraft = "26.3"
 deps.neoforge = "26.3.0.26-beta"

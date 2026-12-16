@@ -12,6 +12,14 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+//? neoforge && >=26.1.2 {
+/*import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+*///?}
 
 /**
  * Terrain Slabs lets plants grow on bottom slabs, and lowers them half a block onto the slab where their model is asked
@@ -67,4 +75,55 @@ final class TerrainSlabsCompat {
 			return 0.0F;
 		}
 	}
+	//? neoforge && >=26.1.2 {
+	/*private static final String NEOFORGE_MODEL = "net.countered.terrainslabs.neoforge.model.SlabOffsetModel";
+	/^* Per model the renderer meshes from: whether Terrain Slabs' own wrapper is somewhere inside it. ^/
+	private static final Map<BlockStateModel, Boolean> LOWERS_ITSELF = new ConcurrentHashMap<>();
+
+	/^*
+	 * How far to move this plant's mesh up or down from its block. On NeoForge, Terrain Slabs wraps the plant's model
+	 * in one of its own that lowers the parts as soon as the block's position comes with the call, as it does when the
+	 * renderer meshes through the game's block renderer. Where that wrapper sits inside the model the renderer meshes
+	 * from (Sway's and Terrain Slabs' bake handlers run in no set order), the parts come out lowered already and are
+	 * not moved again.
+	 ^/
+	static float meshOffsetY(BlockGetter level, BlockPos pos, BlockState state, BlockStateModel model) {
+		if (LOWERS == null || LOWERS_ITSELF.computeIfAbsent(model, TerrainSlabsCompat::holdsSlabModel)) {
+			return 0.0F;
+		}
+		return offsetY(level, pos, state);
+	}
+
+	/^* Walks the models wrapped one inside another, a few deep, looking for Terrain Slabs' wrapper. ^/
+	private static boolean holdsSlabModel(BlockStateModel model) {
+		Object current = model;
+		try {
+			for (int depth = 0; current != null && depth < 8; depth++) {
+				if (current.getClass().getName().equals(NEOFORGE_MODEL)) {
+					return true;
+				}
+				Object next = null;
+				for (Class<?> type = current.getClass(); type != null && type != Object.class && next == null;
+						type = type.getSuperclass()) {
+					for (Field field : type.getDeclaredFields()) {
+						if (Modifier.isStatic(field.getModifiers())
+								|| !BlockStateModel.class.isAssignableFrom(field.getType())) {
+							continue;
+						}
+						field.setAccessible(true);
+						Object value = field.get(current);
+						if (value != null && value != current) {
+							next = value;
+							break;
+						}
+					}
+				}
+				current = next;
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			ModTemplate.LOGGER.debug("Could not look inside a plant's model for Terrain Slabs' wrapper", e);
+		}
+		return false;
+	}
+	*///?}
 }
