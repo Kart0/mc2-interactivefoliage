@@ -180,6 +180,41 @@ public final class SodiumBridge {
 		return ModTemplate.xplat().isModLoaded(MOD_ID);
 	}
 
+	/** See {@link #mippedCutout()}; NaN until read. */
+	private static float mippedCutout = Float.NaN;
+
+	/**
+	 * What Sodium discards below in the layer vanilla draws leaves in with mipmaps, so the renderer's leaves are cut the
+	 * way the chunks around them are: vanilla's 0.5 on Sodium 0.5 and Embeddium, 0.1 on newer Sodium, which lowered it so
+	 * leaves seen from afar keep their mipmapped pixels. Read from the cutoff table in Sodium's own shader, half if it
+	 * cannot be.
+	 */
+	static float mippedCutout() {
+		if (Float.isNaN(mippedCutout)) {
+			mippedCutout = 0.5F;
+			try {
+				Class<?> renderer = Class.forName(RENDERER);
+				try (java.io.InputStream in = renderer.getResourceAsStream("/assets/sodium/shaders/include/chunk_material.glsl")) {
+					if (in != null) {
+						String source = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+						java.util.regex.Matcher table = java.util.regex.Pattern
+								.compile("ALPHA_CUTOFF\\s*=\\s*float\\s*\\[\\s*\\d+\\s*]\\s*\\(([^)]*)\\)").matcher(source);
+						if (table.find()) {
+							// In the order of Sodium's cutoffs: none, a tenth, half (what the mipmapped layer asks), all.
+							String[] values = table.group(1).split(",");
+							if (values.length > 2) {
+								mippedCutout = Float.parseFloat(values[2].trim());
+							}
+						}
+					}
+				}
+			} catch (Throwable e) {
+				// Kept at vanilla's half.
+			}
+		}
+		return mippedCutout;
+	}
+
 	/** Sodium's world renderer, or null when there is none to ask. */
 	static Object renderer() {
 		if (INSTANCE == null) {

@@ -4188,8 +4188,14 @@ public final class GpuFoliageRenderer {
 		//?}
 	}
 
-	/^* What that layer's shader discards below: nothing, half, or a tenth, as vanilla's three do. ^/
+	/^*
+	 * What that layer's shader discards below: nothing, half, or a tenth, as vanilla's three do -- except the mipmapped
+	 * layer under Sodium, which is cut where Sodium cuts it, as newer Sodium keeps more of distant leaves than vanilla.
+	 ^/
 	private static float legacyCutout(boolean solid, boolean mipped) {
+		if (mipped && SodiumBridge.drawsChunks()) {
+			return SodiumBridge.mippedCutout();
+		}
 		return solid ? 0.0F : mipped ? 0.5F : 0.1F;
 	}
 
