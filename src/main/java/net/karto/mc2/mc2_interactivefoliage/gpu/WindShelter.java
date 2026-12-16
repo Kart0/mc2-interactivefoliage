@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.BlockState;
@@ -148,7 +147,7 @@ final class WindShelter {
 	}
 
 	private static float ease(float t) {
-		t = Mth.clamp(t, 0.0F, 1.0F);
+		t = GpuFoliageRenderer.clamp(t, 0.0F, 1.0F);
 		return t * t * (3.0F - 2.0F * t);
 	}
 
@@ -190,7 +189,7 @@ final class WindShelter {
 					if (stopsWind(bx, by, bz)) {
 						continue;
 					}
-					int wall = row(by, bz)[Mth.clamp(bx - firstX, 0, width - 1)];
+					int wall = row(by, bz)[GpuFoliageRenderer.clamp(bx - firstX, 0, width - 1)];
 					boolean covered = isCovered(bx, by, bz);
 					boolean sheltered = (wall & TALLEST_MASK) >= 1 || ((wall & SEALED_FLAG) != 0 && covered);
 					sum += 1.0F - Math.min(1.0F, (covered ? ROOF_SHELTER : 0.0F) + (sheltered ? WALL_SHELTER : 0.0F));
@@ -412,7 +411,7 @@ final class WindShelter {
 	}
 
 	private static int cell(double coordinate) {
-		return Mth.clamp((int) Math.round(coordinate * FACE_CELLS), 0, FACE_CELLS);
+		return GpuFoliageRenderer.clamp((int) Math.round(coordinate * FACE_CELLS), 0, FACE_CELLS);
 	}
 }
 //?}

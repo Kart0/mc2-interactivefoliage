@@ -4,10 +4,19 @@ package net.karto.mc2.mc2_interactivefoliage.gpu;
 
 //? >=26.3 {
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
+*///?}
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import net.minecraft.client.renderer.RenderPipelines;
+//? >=26.4 {
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.util.Util;
 //?} else {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -304,7 +313,7 @@ final class SodiumFoliageShader {
 	 */
 	private static final Map<RenderPipeline, CompiledRenderPipeline> COMPILED = new java.util.IdentityHashMap<>();
 	/** Vanilla's terrain pipeline as compiled when the copies were last built, which a shader reload replaces. */
-	private static CompiledRenderPipeline compiledFor;
+	private static Object compiledFor;
 
 	/**
 	 * The two shaders of the copy, already written out whole. Nothing is left for the compiler to include, so it never
@@ -436,7 +445,7 @@ final class SodiumFoliageShader {
 		if (!available()) {
 			return null;
 		}
-		CompiledRenderPipeline terrain = RenderSystem.getCompiledPipelineNullable(RenderPipelines.SOLID_TERRAIN);
+		Object terrain = GpuFoliageRenderer.pipelineGeneration();
 		if (terrain != compiledFor) {
 			compiledFor = terrain;
 			for (CompiledRenderPipeline compiled : COMPILED.values()) {
@@ -457,8 +466,13 @@ final class SodiumFoliageShader {
 					+ "the player is drawn with the mod's own shaders, which may not match a resource pack's look");
 		} else {
 			try {
-				compiled = RenderSystem.getDevice().compilePipeline(pipeline, new BuiltSource(vertex, fragment),
+				//? >=26.4 {
+				compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, GpuFoliageRenderer.mainSubpass(),
+						new BuiltSource(vertex, fragment), Util.backgroundExecutor()).join().finishCompile();
+				//?} else {
+				/*compiled = RenderSystem.getDevice().compilePipeline(pipeline, new BuiltSource(vertex, fragment),
 						Util.backgroundExecutor()).join().finishCompile();
+				*///?}
 			} catch (RuntimeException e) {
 				// A shader that does not compile comes back as an exception rather than as nothing.
 				ModTemplate.LOGGER.warn("Sodium's chunk shaders did not compile with the GPU foliage renderer's vertices; "

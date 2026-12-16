@@ -122,14 +122,14 @@ public class FoliageBlacklistScreen extends Screen {
 		void place(int left, int y, boolean shown) {
 			box.setX(left);
 			box.setY(y);
-			box.visible = shown;
+			FoliageConfigScreen.show(box, shown);
 			mode.setX(left + BOX_WIDTH + GAP);
 			mode.setY(y);
-			mode.visible = shown;
+			FoliageConfigScreen.show(mode, shown);
 			if (remove != null) {
 				remove.setX(left + BOX_WIDTH + GAP + MODE_WIDTH + GAP);
 				remove.setY(y);
-				remove.visible = shown;
+				FoliageConfigScreen.show(remove, shown);
 			}
 		}
 
@@ -190,7 +190,7 @@ public class FoliageBlacklistScreen extends Screen {
 		}
 		addButton.setX(left + ROW_WIDTH - REMOVE_WIDTH);
 		addButton.setY(y);
-		addButton.visible = inside(y);
+		FoliageConfigScreen.show(addButton, inside(y));
 	}
 
 	private boolean inside(int y) {
@@ -258,7 +258,7 @@ public class FoliageBlacklistScreen extends Screen {
 	private void updateSuggestions() {
 		Row focused = null;
 		for (Row row : rows) {
-			if (!row.fixed() && row.box.visible && row.box.isFocused()) {
+			if (!row.fixed() && FoliageConfigScreen.shown(row.box) && row.box.isFocused()) {
 				focused = row;
 			}
 		}
@@ -476,9 +476,17 @@ public class FoliageBlacklistScreen extends Screen {
 	}
 	*///?} else {
 	@Override
-	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//? >=26.4 {
+	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+	//?} else {
+	/*public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	*///?}
 		updateSuggestions();
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+		//? >=26.4 {
+		super.extractRenderState(graphics);
+		//?} else {
+		/*super.extractRenderState(graphics, mouseX, mouseY, a);
+		*///?}
 		graphics.centeredText(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
 		graphics.centeredText(this.font, Component.translatable("config.mc2_interactivefoliage.blacklist.help"),
 				this.width / 2, 30, HINT_COLOR);

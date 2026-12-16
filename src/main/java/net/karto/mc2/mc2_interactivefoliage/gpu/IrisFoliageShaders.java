@@ -12,7 +12,11 @@ import com.mojang.renderpearl.api.GpuFormat;
 //? >=1.21.11 {
 //? >=26.3 {
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?}
 import net.irisshaders.iris.pipeline.IrisRenderPipeline;
 import net.irisshaders.iris.pipeline.programs.ExtendedShader;
 //?} else {
@@ -28,8 +32,13 @@ import org.lwjgl.opengl.GL31;
 *///?}
 import com.mojang.blaze3d.vertex.BufferBuilder;
 //? >=26.3 {
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+//? >=26.4 {
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+//?} else {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+*///?}
 //?} else {
 /*import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;

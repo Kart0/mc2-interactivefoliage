@@ -1,0 +1,8 @@
+accessWidener v2 official
+
+# Iris draws a program of its own through a pipeline it builds around it; the shader pack support builds its swaying
+# copy of the pack's program into one the same way.
+accessible method com/mojang/renderpearl/backend/opengl/GlRenderPipeline <init> (Lcom/mojang/renderpearl/backend/opengl/GlDevice;Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline$CreateInfo;Lcom/mojang/renderpearl/backend/opengl/GlProgram;Lcom/mojang/renderpearl/backend/opengl/VertexArray;)V
+
+# A shader reload builds a new pipeline cache and closes the old one; the renderer tells a reload by it.
+accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;

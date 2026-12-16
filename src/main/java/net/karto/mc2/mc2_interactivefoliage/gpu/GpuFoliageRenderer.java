@@ -46,7 +46,11 @@ import com.mojang.blaze3d.platform.CompareOp;
 //? >=26.3 {
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?}
 //?} else {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
@@ -88,8 +92,13 @@ import com.mojang.blaze3d.vertex.MeshData;
 *///?}
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 //? >=26.3 {
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+//? >=26.4 {
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+//?} else {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+*///?}
 //?} else {
 /*import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -110,7 +119,11 @@ import net.minecraft.client.renderer.DynamicGpuData;
 //?} else {
 /*import net.minecraft.client.renderer.DynamicUniforms;
 *///?}
-import net.minecraft.client.renderer.RenderPipelines;
+//? >=26.4 {
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 //?}
 //? >=26.1.2 {
 import net.minecraft.client.renderer.block.BlockQuadOutput;
@@ -136,7 +149,9 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 /*import net.minecraft.client.renderer.state.LevelRenderState;
 *///?}
 //? >=1.21.11 {
-import net.minecraft.client.renderer.texture.AbstractTexture;
+//? <26.4 {
+/*import net.minecraft.client.renderer.texture.AbstractTexture;
+*///?}
 import net.minecraft.client.renderer.texture.TextureAtlas;
 //?}
 import net.minecraft.core.BlockPos;
@@ -198,6 +213,98 @@ import java.util.function.Predicate;
  * sections that sit next to each other in its buffer go out in a single draw call.
  */
 public final class GpuFoliageRenderer {
+
+	/** Mth.clamp, which 26.4 dropped; Math.clamp needs Java 21, which 1.20.1 does not run on. */
+	static int clamp(int value, int min, int max) {
+		return Math.max(min, Math.min(max, value));
+	}
+
+	static float clamp(float value, float min, float max) {
+		return Math.max(min, Math.min(max, value));
+	}
+
+	//? >=26.3 {
+	/** The block atlas, which 26.4 hands out as a TextureHandle rather than a texture. */
+	private static GpuTextureView atlasView() {
+		//? >=26.4 {
+		return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
+		//?} else {
+		/*return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+		*///?}
+	}
+
+	private static com.mojang.renderpearl.api.textures.GpuSampler atlasSampler() {
+		//? >=26.4 {
+		return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).sampler();
+		//?} else {
+		/*return Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getSampler();
+		*///?}
+	}
+
+	//? >=26.4 {
+	/**
+	 * The subpass the foliage is drawn in: the only one of the pass vanilla draws the opaque world in. From 26.4 a
+	 * pipeline is compiled for a subpass, whose layout also gives its colour target's format.
+	 */
+	static com.mojang.renderpearl.api.pipeline.RenderPassLayout.Subpass mainSubpass() {
+		return net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH.subpass(0);
+	}
+	//?}
+
+	//? >=26.4 {
+	/**
+	 * Writes a block's quad at its place in the section, as 26.3's BufferBuilder.putBlockBakedQuad did. From 26.4 a
+	 * quad has one colour, shaded per corner by a brightness, as the terrain's packed faces store it.
+	 */
+	private static void putBlockQuad(BufferBuilder builder, float x, float y, float z,
+			net.minecraft.client.resources.model.geometry.BakedQuad quad, com.mojang.blaze3d.vertex.QuadInstance instance) {
+		org.joml.Vector3fc normal = quad.direction().getUnitVec3f();
+		int emission = quad.materialInfo().lightEmission();
+		int color = instance.getColor();
+		for (int vertex = 0; vertex < 4; vertex++) {
+			org.joml.Vector3fc position = quad.position(vertex);
+			long uv = quad.packedUV(vertex);
+			builder.addVertex(x + position.x(), y + position.y(), z + position.z(),
+					net.minecraft.util.ARGB.scaleRGB(color, instance.getBrightness(vertex)),
+					net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
+					net.minecraft.client.model.geom.builders.UVPair.unpackV(uv),
+					instance.overlayCoords(), instance.getLightCoordsWithEmission(vertex, emission),
+					normal.x(), normal.y(), normal.z());
+		}
+	}
+	//?}
+
+	/** A pipeline as the game has compiled it for the pass the foliage is drawn in, or null where it could not be. */
+	static CompiledRenderPipeline compiledNullable(RenderPipeline pipeline) {
+		//? >=26.4 {
+		return RenderSystem.getCompiledPipelineNullable(pipeline, mainSubpass());
+		//?} else {
+		/*return RenderSystem.getCompiledPipelineNullable(pipeline);
+		*///?}
+	}
+
+	/** The same, throwing where it does not compile. */
+	static CompiledRenderPipeline compiledOrThrow(RenderPipeline pipeline) {
+		//? >=26.4 {
+		return RenderSystem.getCompiledPipeline(pipeline, mainSubpass());
+		//?} else {
+		/*return RenderSystem.getCompiledPipeline(pipeline);
+		*///?}
+	}
+
+	/**
+	 * Something that changes when the game reloads its shaders, which compiles every pipeline afresh and closes the
+	 * ones it had. Up to 26.3 that is the terrain's own compiled pipeline; from 26.4 the game builds a new pipeline cache
+	 * on every reload, and the terrain's pipelines are built from options the mod need not guess.
+	 */
+	static Object pipelineGeneration() {
+		//? >=26.4 {
+		return RenderSystem.currentPipelineCache;
+		//?} else {
+		/*return RenderSystem.getCompiledPipelineNullable(RenderPipelines.SOLID_TERRAIN);
+		*///?}
+	}
+	//?}
 
 	/**
 	 * Rebuilds run on the render thread, so only so many are allowed per frame, the nearest first. What really holds
@@ -454,6 +561,27 @@ public final class GpuFoliageRenderer {
 	// shaders read, the block format with the mod's two values, and the depth state every block pipeline uses. The
 	// foliage is drawn into vanilla's own pass, which writes one colour target; a pipeline whose targets do not match
 	// the pass is refused.
+	/**
+	 * What vanilla puts in every block pipeline, which the shader pack pipelines start from. 26.4 builds its block
+	 * pipelines from variants and no longer keeps the snippet, so it is put together as 26.3's was.
+	 */
+	//? >=26.4 {
+	private static final RenderPipeline.Snippet BLOCK_SNIPPET = RenderPipeline.builder()
+			.withBindGroupLayout(BindGroupLayouts.GLOBALS)
+			.withBindGroupLayout(BindGroupLayouts.FOG)
+			.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+			.withBindGroupLayout(BindGroupLayouts.SAMPLER2)
+			.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+			.withVertexBinding(0, DefaultVertexFormat.BLOCK)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.withDepthStencilState(DepthStencilState.DEFAULT)
+			.withVertexShader("core/block")
+			.withFragmentShader("core/block")
+			.buildSnippet();
+	//?} else {
+	/*private static final RenderPipeline.Snippet BLOCK_SNIPPET = RenderPipelines.BLOCK_SNIPPET;
+	*///?}
 	private static final RenderPipeline PIPELINE = modernPipeline("pipeline/foliage", true, GpuFormat.RGBA8_UNORM);
 	/**
 	 * The same, keeping every pixel: for leaves drawn solid, as the game's Fast leaves are, the way vanilla's solid terrain
@@ -467,7 +595,12 @@ public final class GpuFoliageRenderer {
 	 * vanilla's unless another mod allocates it with more bits.
 	 */
 	private static ColorTargetState colorTarget(GpuFormat format) {
-		return new ColorTargetState(ColorTargetState.DEFAULT.blendFunction(), format, ColorTargetState.DEFAULT.writeMask());
+		//? >=26.4 {
+		// From 26.4 the target's format is the pass layout's, which the pipeline is compiled against.
+		return ColorTargetState.DEFAULT;
+		//?} else {
+		/*return new ColorTargetState(ColorTargetState.DEFAULT.blendFunction(), format, ColorTargetState.DEFAULT.writeMask());
+		*///?}
 	}
 
 	/** A pipeline's name, told apart by the format of its colour target where that is not vanilla's. */
@@ -793,9 +926,9 @@ public final class GpuFoliageRenderer {
 	 * and 64 tall, and an anchor can be a few blocks outside it, which the bias leaves room for.
 	 */
 	private static float packCell(int x, int y, int z) {
-		int cx = Mth.clamp(x + CELL_BIAS, 0, 255);
-		int cy = Mth.clamp(y + CELL_BIAS, 0, 255);
-		int cz = Mth.clamp(z + CELL_BIAS, 0, 255);
+		int cx = clamp(x + CELL_BIAS, 0, 255);
+		int cy = clamp(y + CELL_BIAS, 0, 255);
+		int cz = clamp(z + CELL_BIAS, 0, 255);
 		return (cx * 256 + cy) * 256 + cz;
 	}
 
@@ -808,11 +941,11 @@ public final class GpuFoliageRenderer {
 	 */
 	private static float packWeights(float wave, float push, boolean still, boolean steady, float exposure,
 			boolean leafHeld) {
-		int w = Math.round(Mth.clamp(wave, 0.0F, 1.0F) * WEIGHT_SCALE);
-		int p = Math.round(Mth.clamp(push, 0.0F, 1.0F) * PUSH_SCALE);
+		int w = Math.round(clamp(wave, 0.0F, 1.0F) * WEIGHT_SCALE);
+		int p = Math.round(clamp(push, 0.0F, 1.0F) * PUSH_SCALE);
 		int e = still && steady
-				? Math.round(Mth.clamp(exposure, 0.0F, 1.0F) * HANGING_EXPOSURE_SCALE) * 2 + (leafHeld ? 0 : 1)
-				: Math.round(Mth.clamp(exposure, 0.0F, 1.0F) * EXPOSURE_SCALE);
+				? Math.round(clamp(exposure, 0.0F, 1.0F) * HANGING_EXPOSURE_SCALE) * 2 + (leafHeld ? 0 : 1)
+				: Math.round(clamp(exposure, 0.0F, 1.0F) * EXPOSURE_SCALE);
 		return (((w * 256 + p) * 2 + (still ? 1 : 0)) * 2 + (steady ? 1 : 0)) * 16 + e;
 	}
 	private static final int INITIAL_SCRATCH_QUADS = 1024;
@@ -1595,8 +1728,8 @@ public final class GpuFoliageRenderer {
 
 		/** The sway's weight this far along a strand this long, from where it is held; see weightAt. */
 		private static float curveAt(float distance, int length, boolean hanging) {
-			float along = Mth.clamp(distance / Math.max(SWAY_SPAN, length), 0.0F, 1.0F);
-			float curving = Mth.clamp((length - SWAY_SPAN) / COLUMN_CURVE_BLOCKS, 0.0F, 1.0F);
+			float along = clamp(distance / Math.max(SWAY_SPAN, length), 0.0F, 1.0F);
+			float curving = clamp((length - SWAY_SPAN) / COLUMN_CURVE_BLOCKS, 0.0F, 1.0F);
 			float eased = curving * curving * (3.0F - 2.0F * curving);
 			float exponent = Mth.lerp(eased, 1.0F, hanging ? HANGING_CURVE : STALK_CURVE);
 			float damping = 1.0F - Math.min(MAX_LENGTH_DAMPING, (length - 1) * LENGTH_DAMPING_PER_BLOCK);
@@ -1616,7 +1749,7 @@ public final class GpuFoliageRenderer {
 			}
 			if (vineFree) {
 				// Straight, from nothing where it starts to hang to its tip.
-				return VINE_TIP_SWAY * Mth.clamp((freeTop - worldY) / Math.max(VINE_SPAN, freeLength), 0.0F, 1.0F) * waving;
+				return VINE_TIP_SWAY * clamp((freeTop - worldY) / Math.max(VINE_SPAN, freeLength), 0.0F, 1.0F) * waving;
 			}
 			return weightAt(worldY) * waving;
 		}
@@ -1728,7 +1861,7 @@ public final class GpuFoliageRenderer {
 				return 0.0F;
 			}
 			// A vine is only pushed where it hangs free, from nothing where something holds it.
-			return vineFree ? pushWeightAt(localY) * Mth.clamp(freeTop - worldY, 0.0F, 1.0F) : pushWeightAt(localY);
+			return vineFree ? pushWeightAt(localY) * clamp(freeTop - worldY, 0.0F, 1.0F) : pushWeightAt(localY);
 		}
 
 		/**
@@ -2482,7 +2615,7 @@ public final class GpuFoliageRenderer {
 		// Compiled by the game first, from the mod's own shaders, and handed to Iris, which draws it with the pack's
 		// terrain cutout program instead while the level is drawn. It holds Iris's terrain format, so that program finds
 		// every attribute it reads, and draws into vanilla's pass, whose one colour target it has to match.
-		shaderPackPipeline = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+		shaderPackPipeline = RenderPipeline.builder(BLOCK_SNIPPET)
 				.withLocation(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "pipeline/foliage_shader_pack"))
 				.withVertexShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
 				.withFragmentShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
@@ -2495,7 +2628,7 @@ public final class GpuFoliageRenderer {
 		IrisCompat.setUp(shaderPackPipeline, null, List.of(SWAY_SETTINGS, GpuFoliageInteraction.LAYOUT),
 				GpuFoliageRenderer::drawShadow);
 		// The same without the alpha test, which Iris draws with the pack's solid terrain program: for leaves drawn solid.
-		shaderPackOpaquePipeline = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+		shaderPackOpaquePipeline = RenderPipeline.builder(BLOCK_SNIPPET)
 				.withLocation(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "pipeline/foliage_shader_pack_opaque"))
 				.withVertexShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
 				.withFragmentShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
@@ -2913,7 +3046,6 @@ public final class GpuFoliageRenderer {
 				: terrainShaders ? TerrainFoliageShader.compiled(level.terrainOpaque()) : compiledPipeline(level.ownOpaque());
 		CompiledRenderPipeline opaquePipeline = solid != null ? solid : pipeline;
 		Region[] regions = DRAWN.toArray(new Region[0]);
-		AbstractTexture atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
 		// Where each region is. The terrain's shaders read it from the section's block, and the terrain's own block holds
 		// the view and the atlas's size, which their fragment shader samples the atlas by. The others read it from a
 		// transform: every region's offset from the camera, in one mapping of vanilla's transform buffer, which stays
@@ -2924,7 +3056,7 @@ public final class GpuFoliageRenderer {
 		pendingLevelUniforms = () -> {
 			if (terrainShaders) {
 				terrainBlock[0] = RenderSystem.getDynamicUniforms().writeTerrainTransform(LEVEL_MODEL_VIEW,
-						atlas.getTextureView().getWidth(0), atlas.getTextureView().getHeight(0));
+						atlasView().getWidth(0), atlasView().getHeight(0));
 				for (int i = 0; i < regions.length; i++) {
 					regionBlocks[i] = regions[i].chunkSection().slice();
 				}
@@ -2986,7 +3118,7 @@ public final class GpuFoliageRenderer {
 				try {
 					if (shaderPack) {
 						IrisCompat.setTerrainPhase(drawnSolid);
-						IrisCompat.setFoliagePipeline(pass, RenderSystem.getCompiledPipeline(
+						IrisCompat.setFoliagePipeline(pass, compiledOrThrow(
 								drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid);
 					} else {
 						pass.setPipeline(kind == 0 ? opaquePipeline : pipeline);
@@ -3007,9 +3139,9 @@ public final class GpuFoliageRenderer {
 				if (terrainBlock[0] != null) {
 					pass.setUniform("TerrainUniform", terrainBlock[0]);
 				}
-				pass.setUniform(sodiumShaders ? SodiumFoliageShader.BLOCK_TEXTURE : "Sampler0", atlas.getTextureView(),
+				pass.setUniform(sodiumShaders ? SodiumFoliageShader.BLOCK_TEXTURE : "Sampler0", atlasView(),
 						sodiumShaders || terrainShaders
-								? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true) : atlas.getSampler());
+								? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true) : atlasSampler());
 				pass.setUniform(sodiumShaders ? SodiumFoliageShader.LIGHT_TEXTURE : "Sampler2",
 						minecraft.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
@@ -3061,7 +3193,7 @@ public final class GpuFoliageRenderer {
 	/** The matrix vanilla draws the level with this frame: the camera's rotation, which it pushes as it starts. */
 	private static final Matrix4f LEVEL_MODEL_VIEW = new Matrix4f();
 	/** Vanilla's own terrain pipeline as compiled when each of the mod's last failed to; see {@link #compiledPipeline}. */
-	private static final Map<RenderPipeline, CompiledRenderPipeline> PIPELINES_FAILED_WITH = new java.util.IdentityHashMap<>();
+	private static final Map<RenderPipeline, Object> PIPELINES_FAILED_WITH = new java.util.IdentityHashMap<>();
 
 	/**
 	 * Draws the foliage prepared this frame into vanilla's pass, called by LevelPassMixin once the opaque terrain is in
@@ -3131,12 +3263,15 @@ public final class GpuFoliageRenderer {
 		GpuBuffer settings = swaySettings(camera);
 		// The sun's projection, as Iris hands it over, as on 26.2.
 		GpuBufferSlice sunProjection = shadowProjectionBuffer().getBuffer(projection);
-		AbstractTexture atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
 		RenderTarget target = minecraft.gameRenderer.mainRenderTarget();
 		try (RenderPass pass = RenderSystem.getDevice()
 				.createCommandEncoder()
 				.createRenderPass(
 						() -> "MC2 foliage shadow",
+						//? >=26.4 {
+						// The main target's colour and depth, as vanilla's main pass holds them.
+						net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH,
+						//?}
 						target.getColorTextureView(),
 						Optional.empty(),
 						target.getDepthTextureView(),
@@ -3153,11 +3288,11 @@ public final class GpuFoliageRenderer {
 				boolean drawnSolid = kind == 0 && solidShadow;
 				// Iris hands back the pack's shadow program in the pipeline here, and the mod's swaying copy takes its
 				// place.
-				IrisCompat.setFoliagePipeline(pass, RenderSystem.getCompiledPipeline(
+				IrisCompat.setFoliagePipeline(pass, compiledOrThrow(
 						drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid);
 				pass.setUniform("Projection", sunProjection);
 				pass.setUniform("Fog", fog);
-				pass.setUniform("Sampler0", atlas.getTextureView(), atlas.getSampler());
+				pass.setUniform("Sampler0", atlasView(), atlasSampler());
 				pass.setUniform("Sampler2", minecraft.gameRenderer.lightmap(),
 						RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
@@ -3187,13 +3322,13 @@ public final class GpuFoliageRenderer {
 	 * different compiled one, since a reload compiles everything afresh and closes what it had.
 	 */
 	private static CompiledRenderPipeline compiledPipeline(RenderPipeline requested) {
-		CompiledRenderPipeline terrain = RenderSystem.getCompiledPipelineNullable(RenderPipelines.SOLID_TERRAIN);
+		Object terrain = pipelineGeneration();
 		if (PIPELINES_FAILED_WITH.containsKey(requested) && PIPELINES_FAILED_WITH.get(requested) == terrain) {
 			return null;
 		}
 		CompiledRenderPipeline compiled;
 		try {
-			compiled = RenderSystem.getCompiledPipelineNullable(requested);
+			compiled = compiledNullable(requested);
 		} catch (RuntimeException e) {
 			// A shader that does not compile is thrown rather than handed back as null.
 			ModTemplate.LOGGER.error("The GPU foliage pipeline did not compile; the foliage it holds is not drawn", e);
@@ -5139,9 +5274,9 @@ public final class GpuFoliageRenderer {
 		int minY = SectionPos.y(regionKey) << REGION_HEIGHT_SHIFT;
 		int minZ = SectionPos.z(regionKey) << REGION_WIDTH_SHIFT;
 		return withinRange(minecraft, SectionPos.asLong(
-				Mth.clamp(SectionPos.blockToSectionCoord(minecraft.player.getBlockX()), minX, minX + REGION_WIDTH - 1),
-				Mth.clamp(SectionPos.blockToSectionCoord(minecraft.player.getBlockY()), minY, minY + REGION_HEIGHT - 1),
-				Mth.clamp(SectionPos.blockToSectionCoord(minecraft.player.getBlockZ()), minZ, minZ + REGION_WIDTH - 1)));
+				clamp(SectionPos.blockToSectionCoord(minecraft.player.getBlockX()), minX, minX + REGION_WIDTH - 1),
+				clamp(SectionPos.blockToSectionCoord(minecraft.player.getBlockY()), minY, minY + REGION_HEIGHT - 1),
+				clamp(SectionPos.blockToSectionCoord(minecraft.player.getBlockZ()), minZ, minZ + REGION_WIDTH - 1)));
 	}
 
 	//? >=1.21.1 && <26.1.2 {
@@ -5539,7 +5674,11 @@ public final class GpuFoliageRenderer {
 		anchor.fieldShelter = shelter == null ? null : new WindShelter(level, origin, true);
 		//? >=26.1.2 {
 		BlockQuadOutput output = (x, y, z, quad, instance) -> {
-			builder.putBlockBakedQuad(x, y, z, quad, instance);
+			//? >=26.4 {
+			putBlockQuad(builder, x, y, z, quad, instance);
+			//?} else {
+			/*builder.putBlockBakedQuad(x, y, z, quad, instance);
+			*///?}
 			noteSprite(quad.materialInfo().sprite());
 			long weightStart = MEASURE_TO_LOG ? System.nanoTime() : 0L;
 			reserveWeights(WEIGHT_BYTES * 4);
@@ -5772,8 +5911,17 @@ public final class GpuFoliageRenderer {
 			//?} else {
 			/*VertexFormat expected = DefaultVertexFormat.BLOCK;
 			*///?}
-			if (!expected.equals(mesh.drawState().format())) {
+			//? >=26.4 {
+			// From 26.4 a mesh no longer names its format, so its stride is what tells.
+			int meshedVertices = mesh.drawState().vertexCount();
+			int meshedStride = meshedVertices == 0 ? expected.getVertexSize()
+					: mesh.vertexBuffer().remaining() / meshedVertices;
+			if (meshedStride != expected.getVertexSize()) {
+				warnForeignVertexFormat(meshedStride + "-byte vertices");
+			//?} else {
+			/*if (!expected.equals(mesh.drawState().format())) {
 				warnForeignVertexFormat(mesh.drawState().format());
+			*///?}
 				removeSection(key);
 				return;
 			}

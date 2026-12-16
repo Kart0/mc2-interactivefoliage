@@ -10,7 +10,9 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import org.joml.Vector4f;
+//? <26.4 {
+/*import org.joml.Vector4f;
+*///?}
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,16 +35,28 @@ public abstract class LevelPassMixin {
 	 * shadow map a shader pack draws next, before vanilla sets it.
 	 */
 	@Inject(method = "render", at = @At("HEAD"))
+	//? >=26.4 {
 	private void mc2$writeFoliageUniforms(GraphicsResourceAllocator resourceAllocator, boolean renderOutline,
+			CameraRenderState cameraState, GpuBufferSlice terrainFog, boolean consistentDepthRequired, CallbackInfo ci) {
+	//?} else {
+	/*private void mc2$writeFoliageUniforms(GraphicsResourceAllocator resourceAllocator, boolean renderOutline,
 			CameraRenderState cameraState, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky,
 			boolean consistentDepthRequired, CallbackInfo ci) {
+	*///?}
 		GpuFoliageRenderer.writeLevelUniforms(cameraState.viewRotationMatrix, terrainFog);
 	}
 
 	@Inject(method = "executeSolid", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeSolid(Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
-	private void mc2$drawFoliage(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame,
+	//? >=26.4 {
+	// From 26.4 the improved fog's sky and cloud textures come in too, which the foliage's own fog will read.
+	private void mc2$drawFoliage(ChunkSectionsToRender chunkSectionsToRender,
+			ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures, FeatureRenderDispatcher.PreparedFrame featureFrame,
+			RenderPass renderPass, boolean groupFlag, CallbackInfo ci) {
+	//?} else {
+	/*private void mc2$drawFoliage(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame,
 			RenderPass renderPass, CallbackInfo ci) {
+	*///?}
 		GpuFoliageRenderer.drawIntoLevelPass(renderPass);
 	}
 }

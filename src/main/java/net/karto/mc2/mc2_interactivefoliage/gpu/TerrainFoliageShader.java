@@ -4,10 +4,19 @@ package net.karto.mc2.mc2_interactivefoliage.gpu;
 
 //? >=26.3 {
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
+*///?}
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import net.minecraft.client.renderer.RenderPipelines;
+//? >=26.4 {
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Util;
 import org.apache.commons.io.IOUtils;
@@ -101,7 +110,7 @@ final class TerrainFoliageShader {
 	 */
 	private static final Map<RenderPipeline, CompiledRenderPipeline> COMPILED = new IdentityHashMap<>();
 	/** Vanilla's terrain pipeline as compiled when these were last built, which a shader reload replaces. */
-	private static CompiledRenderPipeline compiledFor;
+	private static Object compiledFor;
 	/** Both shaders, spliced and written out whole, as last read; null where they could not be. */
 	private static BuiltSource source;
 	private static boolean sourceRead;
@@ -153,7 +162,7 @@ final class TerrainFoliageShader {
 	 * prepared, with no pass open.
 	 */
 	static CompiledRenderPipeline compiled(RenderPipeline pipeline) {
-		CompiledRenderPipeline terrain = RenderSystem.getCompiledPipelineNullable(RenderPipelines.SOLID_TERRAIN);
+		Object terrain = GpuFoliageRenderer.pipelineGeneration();
 		if (terrain != compiledFor) {
 			compiledFor = terrain;
 			for (CompiledRenderPipeline compiled : COMPILED.values()) {
@@ -174,8 +183,13 @@ final class TerrainFoliageShader {
 		CompiledRenderPipeline compiled = null;
 		if (source != null) {
 			try {
-				compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, Util.backgroundExecutor()).join()
+				//? >=26.4 {
+				compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, GpuFoliageRenderer.mainSubpass(),
+						source, Util.backgroundExecutor()).join().finishCompile();
+				//?} else {
+				/*compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, Util.backgroundExecutor()).join()
 						.finishCompile();
+				*///?}
 			} catch (RuntimeException e) {
 				// A shader that does not compile comes back as an exception rather than as nothing.
 				ModTemplate.LOGGER.warn("The terrain shaders in use did not compile with the GPU foliage renderer's sway; "

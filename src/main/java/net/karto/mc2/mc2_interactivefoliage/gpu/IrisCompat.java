@@ -5,7 +5,11 @@ package net.karto.mc2.mc2_interactivefoliage.gpu;
 //? iris {
 import com.mojang.blaze3d.vertex.BufferBuilder;
 //? >=26.3 {
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+//? >=26.4 {
+import com.mojang.blaze3d.vertex.VertexFormat;
+//?} else {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
+*///?}
 //?} else {
 /*import com.mojang.blaze3d.vertex.VertexFormat;
 *///?}
@@ -13,7 +17,11 @@ import net.karto.mc2.mc2_interactivefoliage.ModTemplate;
 import net.minecraft.world.level.block.state.BlockState;
 //? >=1.21.11 {
 //? >=26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+//? >=26.4 {
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?}
 //?} else {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
@@ -173,7 +181,7 @@ final class IrisCompat {
 	}
 
 	/** Hands Iris the renderer's pipeline for leaves drawn solid; see IrisFoliageShaders.setUpOpaque. */
-	static void setUpOpaque(com.mojang.renderpearl.api.pipeline.RenderPipeline pipeline) {
+	static void setUpOpaque(RenderPipeline pipeline) {
 		if (IRIS) {
 			IrisFoliageShaders.setUpOpaque(pipeline);
 		}

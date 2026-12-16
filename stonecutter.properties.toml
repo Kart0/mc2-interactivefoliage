@@ -55,6 +55,17 @@ deps.iris = "sZbVsl2Q"
 deps.sodium = "tZQ3jqnf"
 publish.additionalVersions = ["26.1.1", "26.1"]
 
+[fabric."26.4"]
+deps.minecraft = "26.4"
+# Sway 2.5.0 and Fabric API 0.169 need Loader 0.20.
+deps.fabric-loader = "0.20.1"
+deps.fabric-api = "0.169.4+26.4"
+deps.sway = "Rd6kGQw6"
+deps.modmenu = "22.0.0-rc.1"
+# Compiled against only, shipped by nobody: Iris 1.12.4+mc26.4-fabric and the Sodium 0.9.4+mc26.4 it needs.
+deps.iris = "ZPKMScvh"
+deps.sodium = "Q5eO2uNw"
+
 [fabric."26.3"]
 deps.minecraft = "26.3"
 deps.fabric-api = "0.161.0+26.3"

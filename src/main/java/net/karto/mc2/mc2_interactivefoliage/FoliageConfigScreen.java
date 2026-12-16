@@ -17,6 +17,23 @@ public class FoliageConfigScreen extends Screen {
 	private final Screen parent;
 	private final SwayConfig config = SwayConfig.INSTANCE;
 
+	/** Shows or hides a widget; from 26.4 its flag is only reached through these. */
+	static void show(net.minecraft.client.gui.components.AbstractWidget widget, boolean shown) {
+		//? >=26.4 {
+		widget.setVisible(shown);
+		//?} else {
+		/*widget.visible = shown;
+		*///?}
+	}
+
+	static boolean shown(net.minecraft.client.gui.components.AbstractWidget widget) {
+		//? >=26.4 {
+		return widget.isVisible();
+		//?} else {
+		/*return widget.visible;
+		*///?}
+	}
+
 	/** Sway accepts weaker than this, but below half strength the interaction is barely visible. */
 	private static final float MIN_INTENSITY = 0.5f;
 	private static final float DEFAULT_INTENSITY = 1.0f;
@@ -354,8 +371,16 @@ public class FoliageConfigScreen extends Screen {
 	*///?}
 	//? > 1.21.11 {
 	@Override
-	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	//? >=26.4 {
+	public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+	//?} else {
+	/*public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	*///?}
+		//? >=26.4 {
+		super.extractRenderState(graphics);
+		//?} else {
+		/*super.extractRenderState(graphics, mouseX, mouseY, a);
+		*///?}
 		graphics.centeredText(this.font, this.title,
 				this.width / 2, topOfOptions() - 20,
 				0xFFFFFF);
@@ -460,16 +485,16 @@ public class FoliageConfigScreen extends Screen {
 	private void updateInteractionOptions() {
 		boolean enabled = config.enabled;
 		if (intensitySlider != null) {
-			intensitySlider.visible = enabled;
+			show(intensitySlider, enabled);
 		}
 		if (radiusSlider != null) {
-			radiusSlider.visible = enabled;
+			show(radiusSlider, enabled);
 		}
 		if (resetIntensityBtn != null) {
-			resetIntensityBtn.visible = enabled && Math.abs(config.intensity - DEFAULT_INTENSITY) > 0.01f;
+			show(resetIntensityBtn, enabled && Math.abs(config.intensity - DEFAULT_INTENSITY) > 0.01f);
 		}
 		if (resetRadiusBtn != null) {
-			resetRadiusBtn.visible = enabled && !isDefaultRadius();
+			show(resetRadiusBtn, enabled && !isDefaultRadius());
 		}
 	}
 
@@ -491,27 +516,27 @@ public class FoliageConfigScreen extends Screen {
 	private void updateGpuOptions() {
 		boolean gpu = FoliageSettings.gpuRenderer();
 		if (gpuDistanceSlider != null) {
-			gpuDistanceSlider.visible = gpu;
+			show(gpuDistanceSlider, gpu);
 		}
 		if (weatherWindBtn != null) {
-			weatherWindBtn.visible = gpu;
+			show(weatherWindBtn, gpu);
 		}
 		if (weatherWindDistanceSlider != null) {
-			weatherWindDistanceSlider.visible = gpu && FoliageSettings.weatherWind();
+			show(weatherWindDistanceSlider, gpu && FoliageSettings.weatherWind());
 		}
 		if (wavingFoliageBtn != null) {
-			wavingFoliageBtn.visible = gpu;
+			show(wavingFoliageBtn, gpu);
 		}
 		boolean wind = gpu && FoliageSettings.wavingFoliage();
 		if (wavingIntensitySlider != null) {
-			wavingIntensitySlider.visible = wind;
+			show(wavingIntensitySlider, wind);
 		}
 		if (resetWavingIntensityBtn != null) {
-			resetWavingIntensityBtn.visible = wind && !FoliageSettings.isDefaultWavingIntensity();
+			show(resetWavingIntensityBtn, wind && !FoliageSettings.isDefaultWavingIntensity());
 		}
 		//? >=1.20.1 {
 		if (wavingLeavesBox != null) {
-			wavingLeavesBox.visible = wind;
+			show(wavingLeavesBox, wind);
 			// The game draws Fast leaves solid, so where the renderer cannot draw them so too they only wave with Fancy
 			// leaves: the box says so rather than doing nothing, greyed out and keeping the player's choice for then.
 			boolean fancyLeaves = WavingWhitelist.leavesCanWave();

@@ -3,7 +3,11 @@ package net.karto.mc2.mc2_interactivefoliage.mixin.iris;
 //? iris {
 
 //? >=26.3 {
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+//? >=26.4 {
+import com.mojang.blaze3d.vertex.VertexFormat;
+//?} else {
+/*import com.mojang.renderpearl.api.vertex.VertexFormat;
+*///?}
 //?} else {
 /*import com.mojang.blaze3d.vertex.VertexFormat;
 *///?}
