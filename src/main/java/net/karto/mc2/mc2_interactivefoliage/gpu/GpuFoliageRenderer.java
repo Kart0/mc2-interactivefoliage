@@ -223,6 +223,23 @@ public final class GpuFoliageRenderer {
 		return Math.max(min, Math.min(max, value));
 	}
 
+	//? >=1.21.11 {
+	/**
+	 * The sampler vanilla reads its chunk layers with -- smoothly, between mip levels, and with the anisotropy the texture
+	 * filtering option asks -- which Sodium reads them with too; until vanilla first makes it, one like it without the
+	 * anisotropy.
+	 */
+	//? >=26.3 {
+	private static com.mojang.renderpearl.api.textures.GpuSampler chunkLayerSampler() {
+		com.mojang.renderpearl.api.textures.GpuSampler sampler = Minecraft.getInstance().levelRenderer.chunkLayerSampler;
+	//?} else {
+	/*private static com.mojang.blaze3d.textures.GpuSampler chunkLayerSampler() {
+		com.mojang.blaze3d.textures.GpuSampler sampler = Minecraft.getInstance().levelRenderer.chunkLayerSampler;
+	*///?}
+		return sampler != null ? sampler : RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
+	}
+	//?}
+
 	//? >=26.3 {
 	/** The block atlas, which 26.4 hands out as a TextureHandle rather than a texture. */
 	private static GpuTextureView atlasView() {
@@ -3328,7 +3345,7 @@ public final class GpuFoliageRenderer {
 				}
 				pass.setUniform(sodiumShaders ? SodiumFoliageShader.BLOCK_TEXTURE : "Sampler0", atlasView(),
 						sodiumShaders || terrainShaders
-								? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true) : atlasSampler());
+								? chunkLayerSampler() : atlasSampler());
 				pass.setUniform(sodiumShaders ? SodiumFoliageShader.LIGHT_TEXTURE : "Sampler2",
 						minecraft.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
@@ -3778,7 +3795,7 @@ public final class GpuFoliageRenderer {
 					boolean sodiumShaders = pipeline == SODIUM_PIPELINE;
 					pass.bindTexture(sodiumShaders ? SodiumFoliageShader.BLOCK_TEXTURE : "Sampler0", atlas.getTextureView(),
 							sodiumShaders || terrainShaders
-									? RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true) : atlas.getSampler());
+									? chunkLayerSampler() : atlas.getSampler());
 					pass.bindTexture(sodiumShaders ? SodiumFoliageShader.LIGHT_TEXTURE
 									: berylLit ? BerylBridge.lightTexture() : "Sampler2",
 							//? >=26.1.2 {

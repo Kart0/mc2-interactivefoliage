@@ -6,3 +6,7 @@ accessible method com/mojang/renderpearl/backend/opengl/GlRenderPipeline <init> 
 
 # A shader reload builds a new pipeline cache and closes the old one; the renderer tells a reload by it.
 accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;
+
+# The sampler vanilla reads its chunk layers with, which follows the texture filtering option (anisotropy); the
+# foliage drawn with the chunk shaders reads the atlas the same way.
+accessible field net/minecraft/client/renderer/LevelRenderer chunkLayerSampler Lcom/mojang/renderpearl/api/textures/GpuSampler;

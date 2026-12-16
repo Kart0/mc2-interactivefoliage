@@ -1,1 +1,5 @@
 accessWidener v2 official
+
+# The sampler vanilla reads its chunk layers with, which follows the texture filtering option (anisotropy); the
+# foliage drawn with the chunk shaders reads the atlas the same way.
+accessible field net/minecraft/client/renderer/LevelRenderer chunkLayerSampler Lcom/mojang/blaze3d/textures/GpuSampler;
