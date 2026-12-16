@@ -631,9 +631,8 @@ public final class GpuFoliageRenderer {
 	}
 
 	private static RenderPipeline modernPipeline(String location, boolean cutout, GpuFormat format, int fog) {
-		String fogSuffix = fog == FOG_WITH_CLOUDS ? "_improved_fog_with_clouds" : fog == FOG_IMPROVED ? "_improved_fog" : "";
 		RenderPipeline.Builder builder = RenderPipeline.builder()
-				.withLocation(pipelineLocation(location + fogSuffix, format))
+				.withLocation(pipelineLocation(location + fogSuffix(fog), format))
 				.withVertexShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
 				.withFragmentShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
 				.withVertexBinding(0, FOLIAGE_FORMAT)
@@ -651,6 +650,17 @@ public final class GpuFoliageRenderer {
 		if (cutout) {
 			builder.withShaderDefine("ALPHA_CUTOUT", 0.5F);
 		}
+		withFog(builder, fog);
+		return builder.build();
+	}
+
+	/** Where a pipeline for the improved fog is told apart from the plain one, by its name. */
+	private static String fogSuffix(int fog) {
+		return fog == FOG_WITH_CLOUDS ? "_improved_fog_with_clouds" : fog == FOG_IMPROVED ? "_improved_fog" : "";
+	}
+
+	/** The textures and defines of the improved fog, as vanilla's terrain pipelines take them; nothing for the plain fog. */
+	private static void withFog(RenderPipeline.Builder builder, int fog) {
 		//? >=26.4 {
 		if (fog != FOG_PLAIN) {
 			builder.withBindGroupLayout(BindGroupLayouts.SKY_SAMPLER).withShaderDefine("IMPROVED_FOG");
@@ -659,7 +669,6 @@ public final class GpuFoliageRenderer {
 			builder.withBindGroupLayout(BindGroupLayouts.CLOUDS_SAMPLER).withShaderDefine("CLOUDS_IN_FOG");
 		}
 		//?}
-		return builder.build();
 	}
 	//?} elif >=26.2 {
 	/*private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
@@ -734,10 +743,26 @@ public final class GpuFoliageRenderer {
 	 */
 	private static final RenderPipeline SODIUM_OPAQUE_PIPELINE = sodiumPipeline("pipeline/foliage_sodium_opaque",
 			GpuFormat.RGBA8_UNORM);
+	//? >=26.4 {
+	/**
+	 * The copies of Sodium's shaders for each fog, as {@link #FOG_PIPELINES}: from 26.4 Sodium's chunk fragment shader
+	 * has the improved fog behind the same defines as vanilla's terrain, so the copy only needs them and the textures.
+	 */
+	private static final RenderPipeline[] SODIUM_FOG_PIPELINES = {SODIUM_PIPELINE,
+			sodiumPipeline("pipeline/foliage_sodium", GpuFormat.RGBA8_UNORM, FOG_IMPROVED),
+			sodiumPipeline("pipeline/foliage_sodium", GpuFormat.RGBA8_UNORM, FOG_WITH_CLOUDS)};
+	private static final RenderPipeline[] SODIUM_FOG_OPAQUE_PIPELINES = {SODIUM_OPAQUE_PIPELINE,
+			sodiumPipeline("pipeline/foliage_sodium_opaque", GpuFormat.RGBA8_UNORM, FOG_IMPROVED),
+			sodiumPipeline("pipeline/foliage_sodium_opaque", GpuFormat.RGBA8_UNORM, FOG_WITH_CLOUDS)};
+	//?}
 
 	private static RenderPipeline sodiumPipeline(String location, GpuFormat format) {
-		return RenderPipeline.builder()
-				.withLocation(pipelineLocation(location, format))
+		return sodiumPipeline(location, format, FOG_PLAIN);
+	}
+
+	private static RenderPipeline sodiumPipeline(String location, GpuFormat format, int fog) {
+		RenderPipeline.Builder builder = RenderPipeline.builder()
+				.withLocation(pipelineLocation(location + fogSuffix(fog), format))
 				.withVertexShader(SodiumFoliageShader.SHADER)
 				.withFragmentShader(SodiumFoliageShader.SHADER)
 				.withVertexBinding(0, FOLIAGE_FORMAT)
@@ -753,8 +778,9 @@ public final class GpuFoliageRenderer {
 						.withUniform(SodiumFoliageShader.LIGHT_TEXTURE, UniformType.COMBINED_IMAGE_SAMPLER)
 						.build())
 				.withBindGroupLayout(SWAY_SETTINGS)
-				.withBindGroupLayout(GpuFoliageInteraction.LAYOUT)
-				.build();
+				.withBindGroupLayout(GpuFoliageInteraction.LAYOUT);
+		withFog(builder, fog);
+		return builder.build();
 	}
 
 	/**
@@ -3076,19 +3102,23 @@ public final class GpuFoliageRenderer {
 				: terrainShaders ? TerrainFoliageShader.compiled(level.terrainOpaque()) : compiledPipeline(level.ownOpaque());
 		CompiledRenderPipeline opaquePipeline = solid != null ? solid : pipeline;
 		//? >=26.4 {
-		// The mod's own pipelines for the improved fog, compiled here since nothing may be compiled inside the pass; which
-		// one is drawn is told there, by the textures vanilla hands it. Null where a variant is not wanted or did not
-		// compile, which leaves that fog to the plain pipeline. Sodium's copy and the terrain's are left as they are.
+		// The pipelines for the improved fog, the mod's own or the copies of Sodium's, compiled here since nothing may be
+		// compiled inside the pass; which one is drawn is told there, by the textures vanilla hands it. Null where a variant
+		// is not wanted or did not compile, which leaves that fog to the plain pipeline. The terrain's copy is left as it is.
 		CompiledRenderPipeline[] fogPipelines = new CompiledRenderPipeline[] {pipeline, null, null};
 		CompiledRenderPipeline[] fogOpaquePipelines = new CompiledRenderPipeline[] {opaquePipeline, null, null};
-		if (!shaderPack && !sodiumShaders && !terrainShaders && level.own() == PIPELINE
-				&& minecraft.options.improvedFog().get()) {
+		boolean ownFog = !sodiumShaders && level.own() == PIPELINE;
+		boolean sodiumFog = sodiumShaders && level.sodium() == SODIUM_PIPELINE;
+		if (!shaderPack && !terrainShaders && (ownFog || sodiumFog) && minecraft.options.improvedFog().get()) {
 			for (int fog = FOG_IMPROVED; fog <= FOG_WITH_CLOUDS; fog++) {
-				fogPipelines[fog] = compiledPipeline(FOG_PIPELINES[fog]);
-				if (solid != null) {
-					fogOpaquePipelines[fog] = compiledPipeline(FOG_OPAQUE_PIPELINES[fog]);
-				} else {
+				fogPipelines[fog] = sodiumFog ? SodiumFoliageShader.compiled(SODIUM_FOG_PIPELINES[fog], true)
+						: compiledPipeline(FOG_PIPELINES[fog]);
+				if (solid == null) {
 					fogOpaquePipelines[fog] = fogPipelines[fog];
+				} else {
+					fogOpaquePipelines[fog] = sodiumFog
+							? SodiumFoliageShader.compiled(SODIUM_FOG_OPAQUE_PIPELINES[fog], false)
+							: compiledPipeline(FOG_OPAQUE_PIPELINES[fog]);
 				}
 			}
 		}
