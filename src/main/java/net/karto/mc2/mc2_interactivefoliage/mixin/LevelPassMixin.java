@@ -49,7 +49,7 @@ public abstract class LevelPassMixin {
 	@Inject(method = "executeSolid", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeSolid(Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
 	//? >=26.4 {
-	// From 26.4 the improved fog's sky and cloud textures come in too, which the foliage's own fog will read.
+	// From 26.4 the improved fog's sky and cloud textures come in too, which the foliage's own fog reads.
 	private void mc2$drawFoliage(ChunkSectionsToRender chunkSectionsToRender,
 			ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures, FeatureRenderDispatcher.PreparedFrame featureFrame,
 			RenderPass renderPass, boolean groupFlag, CallbackInfo ci) {
@@ -57,7 +57,11 @@ public abstract class LevelPassMixin {
 	/*private void mc2$drawFoliage(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame,
 			RenderPass renderPass, CallbackInfo ci) {
 	*///?}
-		GpuFoliageRenderer.drawIntoLevelPass(renderPass);
+		//? >=26.4 {
+		GpuFoliageRenderer.drawIntoLevelPass(renderPass, improvedFogTextures);
+		//?} else {
+		/*GpuFoliageRenderer.drawIntoLevelPass(renderPass);
+		*///?}
 	}
 }
 //?}

@@ -589,6 +589,23 @@ public final class GpuFoliageRenderer {
 	 */
 	private static final RenderPipeline OPAQUE_PIPELINE = modernPipeline("pipeline/foliage_opaque", false,
 			GpuFormat.RGBA8_UNORM);
+	/** The fog the mod's own pipelines are built for: vanilla's, the improved fog, and the improved fog with clouds. */
+	private static final int FOG_PLAIN = 0;
+	private static final int FOG_IMPROVED = 1;
+	private static final int FOG_WITH_CLOUDS = 2;
+	//? >=26.4 {
+	/**
+	 * The mod's own pipelines for each fog, by FOG_PLAIN, FOG_IMPROVED and FOG_WITH_CLOUDS, the way vanilla builds a
+	 * variant of its terrain pipeline for each. From 26.4 the improved fog mixes the sky and the clouds into the fog,
+	 * from textures vanilla hands the pass it draws the terrain in; see {@link #drawIntoLevelPass}.
+	 */
+	private static final RenderPipeline[] FOG_PIPELINES = {PIPELINE,
+			modernPipeline("pipeline/foliage", true, GpuFormat.RGBA8_UNORM, FOG_IMPROVED),
+			modernPipeline("pipeline/foliage", true, GpuFormat.RGBA8_UNORM, FOG_WITH_CLOUDS)};
+	private static final RenderPipeline[] FOG_OPAQUE_PIPELINES = {OPAQUE_PIPELINE,
+			modernPipeline("pipeline/foliage_opaque", false, GpuFormat.RGBA8_UNORM, FOG_IMPROVED),
+			modernPipeline("pipeline/foliage_opaque", false, GpuFormat.RGBA8_UNORM, FOG_WITH_CLOUDS)};
+	//?}
 
 	/**
 	 * A pipeline's colour target, written as the format the pass it is drawn into holds: the main target's, which is
@@ -610,8 +627,13 @@ public final class GpuFoliageRenderer {
 	}
 
 	private static RenderPipeline modernPipeline(String location, boolean cutout, GpuFormat format) {
+		return modernPipeline(location, cutout, format, FOG_PLAIN);
+	}
+
+	private static RenderPipeline modernPipeline(String location, boolean cutout, GpuFormat format, int fog) {
+		String fogSuffix = fog == FOG_WITH_CLOUDS ? "_improved_fog_with_clouds" : fog == FOG_IMPROVED ? "_improved_fog" : "";
 		RenderPipeline.Builder builder = RenderPipeline.builder()
-				.withLocation(pipelineLocation(location, format))
+				.withLocation(pipelineLocation(location + fogSuffix, format))
 				.withVertexShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
 				.withFragmentShader(Identifier.fromNamespaceAndPath(ModTemplate.MOD_ID, "core/foliage_modern"))
 				.withVertexBinding(0, FOLIAGE_FORMAT)
@@ -629,6 +651,14 @@ public final class GpuFoliageRenderer {
 		if (cutout) {
 			builder.withShaderDefine("ALPHA_CUTOUT", 0.5F);
 		}
+		//? >=26.4 {
+		if (fog != FOG_PLAIN) {
+			builder.withBindGroupLayout(BindGroupLayouts.SKY_SAMPLER).withShaderDefine("IMPROVED_FOG");
+		}
+		if (fog == FOG_WITH_CLOUDS) {
+			builder.withBindGroupLayout(BindGroupLayouts.CLOUDS_SAMPLER).withShaderDefine("CLOUDS_IN_FOG");
+		}
+		//?}
 		return builder.build();
 	}
 	//?} elif >=26.2 {
@@ -3045,6 +3075,24 @@ public final class GpuFoliageRenderer {
 				: sodiumShaders ? SodiumFoliageShader.compiled(level.sodiumOpaque(), false)
 				: terrainShaders ? TerrainFoliageShader.compiled(level.terrainOpaque()) : compiledPipeline(level.ownOpaque());
 		CompiledRenderPipeline opaquePipeline = solid != null ? solid : pipeline;
+		//? >=26.4 {
+		// The mod's own pipelines for the improved fog, compiled here since nothing may be compiled inside the pass; which
+		// one is drawn is told there, by the textures vanilla hands it. Null where a variant is not wanted or did not
+		// compile, which leaves that fog to the plain pipeline. Sodium's copy and the terrain's are left as they are.
+		CompiledRenderPipeline[] fogPipelines = new CompiledRenderPipeline[] {pipeline, null, null};
+		CompiledRenderPipeline[] fogOpaquePipelines = new CompiledRenderPipeline[] {opaquePipeline, null, null};
+		if (!shaderPack && !sodiumShaders && !terrainShaders && level.own() == PIPELINE
+				&& minecraft.options.improvedFog().get()) {
+			for (int fog = FOG_IMPROVED; fog <= FOG_WITH_CLOUDS; fog++) {
+				fogPipelines[fog] = compiledPipeline(FOG_PIPELINES[fog]);
+				if (solid != null) {
+					fogOpaquePipelines[fog] = compiledPipeline(FOG_OPAQUE_PIPELINES[fog]);
+				} else {
+					fogOpaquePipelines[fog] = fogPipelines[fog];
+				}
+			}
+		}
+		//?}
 		Region[] regions = DRAWN.toArray(new Region[0]);
 		// Where each region is. The terrain's shaders read it from the section's block, and the terrain's own block holds
 		// the view and the atlas's size, which their fragment shader samples the atlas by. The others read it from a
@@ -3115,13 +3163,25 @@ public final class GpuFoliageRenderer {
 				// Asked for again here, as the level is drawn, which is when Iris hands back the pack's program in its
 				// place; the mod's swaying copy of that program then takes its place in turn.
 				boolean drawnSolid = kind == 0 && solid != null;
+				//? >=26.4 {
+				net.minecraft.client.renderer.chunk.ChunkSectionsToRender.ImprovedFogTextures fogTextures = improvedFogTextures;
+				int fog = fogTextures == null ? FOG_PLAIN : fogTextures.cloudsView() == null ? FOG_IMPROVED : FOG_WITH_CLOUDS;
+				CompiledRenderPipeline[] forFog = kind == 0 ? fogOpaquePipelines : fogPipelines;
+				if (forFog[fog] == null) {
+					fog = FOG_PLAIN;
+				}
+				//?}
 				try {
 					if (shaderPack) {
 						IrisCompat.setTerrainPhase(drawnSolid);
 						IrisCompat.setFoliagePipeline(pass, compiledOrThrow(
 								drawnSolid ? shaderPackOpaquePipeline : shaderPackPipeline), drawnSolid);
 					} else {
-						pass.setPipeline(kind == 0 ? opaquePipeline : pipeline);
+						//? >=26.4 {
+						pass.setPipeline(forFog[fog]);
+						//?} else {
+						/*pass.setPipeline(kind == 0 ? opaquePipeline : pipeline);
+						*///?}
 					}
 				} catch (IllegalStateException e) {
 					// The pass holds targets the pipeline was not built for -- another mod's, or a shader pack's in the
@@ -3146,6 +3206,18 @@ public final class GpuFoliageRenderer {
 						minecraft.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.setUniform(SWAY_SETTINGS_UNIFORM, settings);
 				pass.setUniform(GpuFoliageInteraction.UNIFORM, interaction);
+				//? >=26.4 {
+				// Read pixel by pixel, as vanilla's terrain reads them.
+				if (fog != FOG_PLAIN) {
+					com.mojang.renderpearl.api.textures.GpuSampler nearest =
+							RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+					pass.setUniform("SkySampler", fogTextures.skyView(), nearest);
+					if (fog == FOG_WITH_CLOUDS) {
+						pass.setUniform("CloudsSampler", fogTextures.cloudsView(), nearest);
+						pass.setUniform("CloudsDepthSampler", fogTextures.cloudsDepthView(), nearest);
+					}
+				}
+				//?}
 				pass.setIndexBuffer(indexBuffer, indices.type());
 				int boundRegion = -1;
 				for (int i = 0; i < list.length; i += 3) {
@@ -3199,13 +3271,34 @@ public final class GpuFoliageRenderer {
 	 * Draws the foliage prepared this frame into vanilla's pass, called by LevelPassMixin once the opaque terrain is in
 	 * it. Each frame's foliage is drawn once, and not at all where nothing was prepared.
 	 */
-	public static void drawIntoLevelPass(RenderPass pass) {
+	//? >=26.4 {
+	public static void drawIntoLevelPass(RenderPass pass, net.minecraft.client.renderer.chunk.ChunkSectionsToRender.ImprovedFogTextures fogTextures) {
+		java.util.function.Consumer<RenderPass> draw = pendingDraw;
+		pendingDraw = null;
+		if (draw != null) {
+			improvedFogTextures = fogTextures;
+			try {
+				draw.accept(pass);
+			} finally {
+				improvedFogTextures = null;
+			}
+		}
+	}
+
+	/**
+	 * The sky and cloud textures vanilla draws the terrain's improved fog from, while the foliage is drawn into its pass;
+	 * null with the improved fog off, which vanilla then does not hand over.
+	 */
+	private static net.minecraft.client.renderer.chunk.ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures;
+	//?} else {
+	/*public static void drawIntoLevelPass(RenderPass pass) {
 		java.util.function.Consumer<RenderPass> draw = pendingDraw;
 		pendingDraw = null;
 		if (draw != null) {
 			draw.accept(pass);
 		}
 	}
+	*///?}
 
 	//? iris {
 	/**
