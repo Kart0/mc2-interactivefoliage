@@ -1167,6 +1167,12 @@ public final class GpuFoliageRenderer {
 	 */
 	private static int[] glowDraws = new int[16 * 3];
 	private static int glowDrawsSize;
+	/**
+	 * The same, for the cut out part vanilla draws with mipmaps before 1.21.11 -- leaves, as its cutout_mipped layer;
+	 * see {@link Section#mippedVertexCount}.
+	 */
+	private static int[] mippedDraws = new int[16 * 3];
+	private static int mippedDrawsSize;
 	/** Whether this frame's draws keep the sections that give off light apart; see {@link #GLOW_PASS_LABEL}. */
 	private static boolean splitGlow;
 	/** Whether the draws last collected were split so, even if no section gave off light. */
@@ -1202,6 +1208,12 @@ public final class GpuFoliageRenderer {
 		 * a pipeline that keeps every pixel. The ones before them are drawn cut out.
 		 */
 		final int opaqueVertexCount;
+		/**
+		 * How many of its cut out vertices, just before the solid ones, are of blocks vanilla draws with mipmaps before
+		 * 1.21.11, as its cutout_mipped layer does leaves; drawn with that layer's render state. None from 1.21.11, where
+		 * every cut out block is.
+		 */
+		final int mippedVertexCount;
 		/** Bytes per vertex in {@link #data}: wider while a shader pack is loaded, whose format carries more. */
 		final int stride;
 		/** Whether its plants were meshed with the wind shelter worked out; see {@link #followRain}. */
@@ -1214,8 +1226,10 @@ public final class GpuFoliageRenderer {
 		/** The animated textures its blocks are drawn with, for Sodium, which has to be told; null where there are none. */
 		net.minecraft.client.renderer.texture.TextureAtlasSprite[] animatedSprites;
 
-		Section(long key, BlockPos origin, ByteBuffer data, int vertexCount, int opaqueVertexCount, int stride) {
+		Section(long key, BlockPos origin, ByteBuffer data, int vertexCount, int opaqueVertexCount, int mippedVertexCount,
+				int stride) {
 			this.opaqueVertexCount = opaqueVertexCount;
+			this.mippedVertexCount = mippedVertexCount;
 			this.stride = stride;
 			this.key = key;
 			this.origin = origin;
@@ -1230,9 +1244,9 @@ public final class GpuFoliageRenderer {
 			this.vertexCount = vertexCount;
 		}
 
-		/** How many of its vertices, from the start of {@link #data}, are drawn cut out. */
+		/** How many of its vertices, from the start of {@link #data}, are drawn cut out without mipmaps. */
 		int cutoutVertexCount() {
-			return vertexCount - opaqueVertexCount;
+			return vertexCount - opaqueVertexCount - mippedVertexCount;
 		}
 
 		void free() {
@@ -1260,6 +1274,8 @@ public final class GpuFoliageRenderer {
 		 * one stretch of the buffer and goes out in as few draw calls as the other.
 		 */
 		final int[] firstOpaqueVertex = new int[SECTIONS_PER_REGION];
+		/** Where each section's mipmapped cut out part starts, valid once uploaded: a stretch of its own, the same way. */
+		final int[] firstMippedVertex = new int[SECTIONS_PER_REGION];
 		/** The occupied slots in buffer order, so drawing never walks the empty ones. Valid once uploaded. */
 		final int[] occupied = new int[SECTIONS_PER_REGION];
 		int occupiedCount;
@@ -1333,8 +1349,9 @@ public final class GpuFoliageRenderer {
 		boolean patch(int slot, Section section) {
 			int stride = section.stride;
 			int cutoutBytes = section.cutoutVertexCount() * stride;
+			int mippedBytes = section.mippedVertexCount * stride;
 			int opaqueBytes = section.opaqueVertexCount * stride;
-			if (cutoutBytes + opaqueBytes == 0) {
+			if (cutoutBytes + mippedBytes + opaqueBytes == 0) {
 				return true;
 			}
 			//? >=1.21.11 {
@@ -1343,9 +1360,13 @@ public final class GpuFoliageRenderer {
 				encoder.writeToBuffer(vertices.slice(firstVertex[slot] * stride, cutoutBytes),
 						section.data.slice(0, cutoutBytes));
 			}
+			if (mippedBytes > 0) {
+				encoder.writeToBuffer(vertices.slice(firstMippedVertex[slot] * stride, mippedBytes),
+						section.data.slice(cutoutBytes, mippedBytes));
+			}
 			if (opaqueBytes > 0) {
 				encoder.writeToBuffer(vertices.slice(firstOpaqueVertex[slot] * stride, opaqueBytes),
-						section.data.slice(cutoutBytes, opaqueBytes));
+						section.data.slice(cutoutBytes + mippedBytes, opaqueBytes));
 			}
 			return true;
 			//?} else {
@@ -1365,9 +1386,13 @@ public final class GpuFoliageRenderer {
 				org.lwjgl.opengl.GL15.glBufferSubData(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, (long) firstVertex[slot] * stride,
 						section.data.slice(0, cutoutBytes));
 			}
+			if (mippedBytes > 0) {
+				org.lwjgl.opengl.GL15.glBufferSubData(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, (long) firstMippedVertex[slot] * stride,
+						section.data.slice(cutoutBytes, mippedBytes));
+			}
 			if (opaqueBytes > 0) {
 				org.lwjgl.opengl.GL15.glBufferSubData(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, (long) firstOpaqueVertex[slot] * stride,
-						section.data.slice(cutoutBytes, opaqueBytes));
+						section.data.slice(cutoutBytes + mippedBytes, opaqueBytes));
 			}
 			VertexBuffer.unbind();
 			return true;
@@ -1389,7 +1414,11 @@ public final class GpuFoliageRenderer {
 					occupied[occupiedCount++] = slot;
 				}
 			}
-			// The solid leaves after all of it, so each kind is drawn in long runs.
+			// The mipmapped cut out parts after all of it, then the solid leaves, so each kind is drawn in long runs.
+			for (int i = 0; i < occupiedCount; i++) {
+				firstMippedVertex[occupied[i]] = vertexCount;
+				vertexCount += sections[occupied[i]].mippedVertexCount;
+			}
 			for (int i = 0; i < occupiedCount; i++) {
 				firstOpaqueVertex[occupied[i]] = vertexCount;
 				vertexCount += sections[occupied[i]].opaqueVertexCount;
@@ -1408,9 +1437,13 @@ public final class GpuFoliageRenderer {
 				int slot = occupied[i];
 				Section section = sections[slot];
 				int cutoutBytes = section.cutoutVertexCount() * stride;
+				int mippedBytes = section.mippedVertexCount * stride;
 				vertexData.put(firstVertex[slot] * stride, section.data, 0, cutoutBytes);
+				if (mippedBytes > 0) {
+					vertexData.put(firstMippedVertex[slot] * stride, section.data, cutoutBytes, mippedBytes);
+				}
 				if (section.opaqueVertexCount > 0) {
-					vertexData.put(firstOpaqueVertex[slot] * stride, section.data, cutoutBytes,
+					vertexData.put(firstOpaqueVertex[slot] * stride, section.data, cutoutBytes + mippedBytes,
 							section.opaqueVertexCount * stride);
 				}
 			}
@@ -1429,10 +1462,15 @@ public final class GpuFoliageRenderer {
 				int slot = occupied[i];
 				Section section = sections[slot];
 				long cutoutBytes = (long) section.cutoutVertexCount() * stride;
+				long mippedBytes = (long) section.mippedVertexCount * stride;
 				MemoryUtil.memCopy(MemoryUtil.memAddress(section.data, 0),
 						pointer + (long) firstVertex[slot] * stride, cutoutBytes);
-				if (section.opaqueVertexCount > 0) {
+				if (mippedBytes > 0) {
 					MemoryUtil.memCopy(MemoryUtil.memAddress(section.data, 0) + cutoutBytes,
+							pointer + (long) firstMippedVertex[slot] * stride, mippedBytes);
+				}
+				if (section.opaqueVertexCount > 0) {
+					MemoryUtil.memCopy(MemoryUtil.memAddress(section.data, 0) + cutoutBytes + mippedBytes,
 							pointer + (long) firstOpaqueVertex[slot] * stride, (long) section.opaqueVertexCount * stride);
 				}
 			}
@@ -1449,10 +1487,15 @@ public final class GpuFoliageRenderer {
 				int slot = occupied[i];
 				Section section = sections[slot];
 				long cutoutBytes = (long) section.cutoutVertexCount() * stride;
+				long mippedBytes = (long) section.mippedVertexCount * stride;
 				MemoryUtil.memCopy(MemoryUtil.memAddress(section.data, 0),
 						pointer + (long) firstVertex[slot] * stride, cutoutBytes);
-				if (section.opaqueVertexCount > 0) {
+				if (mippedBytes > 0) {
 					MemoryUtil.memCopy(MemoryUtil.memAddress(section.data, 0) + cutoutBytes,
+							pointer + (long) firstMippedVertex[slot] * stride, mippedBytes);
+				}
+				if (section.opaqueVertexCount > 0) {
+					MemoryUtil.memCopy(MemoryUtil.memAddress(section.data, 0) + cutoutBytes + mippedBytes,
 							pointer + (long) firstOpaqueVertex[slot] * stride, (long) section.opaqueVertexCount * stride);
 				}
 			}
@@ -1462,15 +1505,16 @@ public final class GpuFoliageRenderer {
 			^///?} else {
 			/^// Before 1.21.1 a mesh only comes out of a buffer builder. Forge's takes a block of vertices whole, so each
 			// section's parts go in as they stand, in the order the region's layout was worked out in: every cutout part,
-			// then every solid one.
+			// then every mipmapped one, then every solid one.
 			BufferBuilder staging = uploadBuilder();
 			staging.begin(VertexFormat.Mode.QUADS, regionFormat());
-			for (int kind = 0; kind < 2; kind++) {
+			for (int kind = 0; kind < 3; kind++) {
 				for (int i = 0; i < occupiedCount; i++) {
 					Section section = sections[occupied[i]];
 					int cutoutBytes = section.cutoutVertexCount() * stride;
-					int from = kind == 0 ? 0 : cutoutBytes;
-					int bytes = kind == 0 ? cutoutBytes : section.opaqueVertexCount * stride;
+					int mippedBytes = section.mippedVertexCount * stride;
+					int from = kind == 0 ? 0 : kind == 1 ? cutoutBytes : cutoutBytes + mippedBytes;
+					int bytes = kind == 0 ? cutoutBytes : kind == 1 ? mippedBytes : section.opaqueVertexCount * stride;
 					if (bytes > 0) {
 						// A view of its own, so the section's data is left where it was for the region's next upload.
 						staging.putBulkData(section.data.slice(from, bytes));
@@ -2479,7 +2523,8 @@ public final class GpuFoliageRenderer {
 		// it every tick.
 		Section shown = region.uploadedSections[slot];
 		boolean sameSize = shown != null && region.vertices != null && shown.stride == section.stride
-				&& shown.vertexCount == section.vertexCount && shown.opaqueVertexCount == section.opaqueVertexCount;
+				&& shown.vertexCount == section.vertexCount && shown.opaqueVertexCount == section.opaqueVertexCount
+				&& shown.mippedVertexCount == section.mippedVertexCount;
 		region.put(slot, section);
 		if (sameSize) {
 			long start = System.nanoTime();
@@ -2967,6 +3012,7 @@ public final class GpuFoliageRenderer {
 		drawsSize = 0;
 		opaqueDrawsSize = 0;
 		glowDrawsSize = 0;
+		mippedDrawsSize = 0;
 		collectedSplit = splitGlow;
 		for (Region region : REGIONS.values()) {
 			if (region.subLevel != subLevel) {
@@ -2992,6 +3038,9 @@ public final class GpuFoliageRenderer {
 			int drawsBefore = drawsSize;
 			int opaqueDrawsBefore = opaqueDrawsSize;
 			int glowDrawsBefore = glowDrawsSize;
+			int mippedDrawsBefore = mippedDrawsSize;
+			int mippedStart = -1;
+			int mippedEnd = -1;
 			int runStart = -1;
 			int runEnd = -1;
 			int opaqueStart = -1;
@@ -3015,6 +3064,10 @@ public final class GpuFoliageRenderer {
 					if (glowStart >= 0) {
 						addGlowDraw(regionIndex, glowStart, glowEnd - glowStart);
 						glowStart = -1;
+					}
+					if (mippedStart >= 0) {
+						addMippedDraw(regionIndex, mippedStart, mippedEnd - mippedStart);
+						mippedStart = -1;
 					}
 					continue;
 				}
@@ -3045,6 +3098,13 @@ public final class GpuFoliageRenderer {
 					opaqueStart = region.firstOpaqueVertex[slot];
 				}
 				opaqueEnd = region.firstOpaqueVertex[slot] + section.opaqueVertexCount;
+				if (mippedStart < 0) {
+					mippedStart = region.firstMippedVertex[slot];
+				}
+				mippedEnd = region.firstMippedVertex[slot] + section.mippedVertexCount;
+			}
+			if (mippedStart >= 0) {
+				addMippedDraw(regionIndex, mippedStart, mippedEnd - mippedStart);
 			}
 			if (runStart >= 0) {
 				addDraw(regionIndex, runStart, runEnd - runStart);
@@ -3055,7 +3115,8 @@ public final class GpuFoliageRenderer {
 			if (glowStart >= 0) {
 				addGlowDraw(regionIndex, glowStart, glowEnd - glowStart);
 			}
-			if (drawsSize > drawsBefore || opaqueDrawsSize > opaqueDrawsBefore || glowDrawsSize > glowDrawsBefore) {
+			if (drawsSize > drawsBefore || opaqueDrawsSize > opaqueDrawsBefore || glowDrawsSize > glowDrawsBefore
+					|| mippedDrawsSize > mippedDrawsBefore) {
 				drawn.add(region);
 			}
 		}
@@ -4102,8 +4163,40 @@ public final class GpuFoliageRenderer {
 	}
 
 	/^*
+	 * Vanilla's chunk layer a kind is drawn as before 1.21.11: solid for leaves drawn solid, cutout_mipped -- the atlas
+	 * read with mipmaps -- for what vanilla draws in it, as leaves, and cutout, read without them, for the rest.
+	 ^/
+	private static RenderType legacyLayer(boolean solid, boolean mipped) {
+		return solid ? RenderType.solid() : mipped ? RenderType.cutoutMipped() : RenderType.cutout();
+	}
+
+	/^*
+	 * Whether vanilla's chunk mesh draws this block in its cutout_mipped layer, as it does leaves: by the layer the game
+	 * registers for it, or on Forge and NeoForge by the ones its model names, a model's own render_type included.
+	 ^/
+	private static boolean mipped(BlockState state, BakedModel model, RandomSource random, BlockPos pos) {
+		//? neoforge {
+		/^random.setSeed(state.getSeed(pos));
+		return model.getRenderTypes(state, random, net.neoforged.neoforge.client.model.data.ModelData.EMPTY)
+				.contains(RenderType.cutoutMipped());
+		^///?} elif forge {
+		/^random.setSeed(state.getSeed(pos));
+		return model.getRenderTypes(state, random, net.minecraftforge.client.model.data.ModelData.EMPTY)
+				.contains(RenderType.cutoutMipped());
+		^///?} else {
+		return net.minecraft.client.renderer.ItemBlockRenderTypes.getChunkRenderType(state) == RenderType.cutoutMipped();
+		//?}
+	}
+
+	/^* What that layer's shader discards below: nothing, half, or a tenth, as vanilla's three do. ^/
+	private static float legacyCutout(boolean solid, boolean mipped) {
+		return solid ? 0.0F : mipped ? 0.5F : 0.1F;
+	}
+
+	/^*
 	 * Draws the queued runs the way vanilla draws its chunk layers before 1.21.11: the leaves drawn solid first, with the
-	 * solid layer's render state and shaders that keep every pixel, then everything else with the cutout layer's.
+	 * solid layer's render state and shaders that keep every pixel, then everything else with the cutout layer's, then
+	 * what vanilla draws with mipmaps -- leaves -- with the cutout_mipped layer's.
 	 ^/
 	private static void drawLegacy(Minecraft minecraft, Vec3 camera, List<Region> drawn, Matrix4f shadowModelView,
 			Matrix4f shadowProjection) {
@@ -4123,14 +4216,16 @@ public final class GpuFoliageRenderer {
 			return;
 		}
 		boolean uploaded = false;
-		for (int kind = 0; kind < 2; kind++) {
-			int[] list = kind == 0 ? opaqueDraws : draws;
-			int listSize = kind == 0 ? opaqueDrawsSize : drawsSize;
+		// The solid leaves, the cut out blocks, then the cut out ones vanilla draws with mipmaps: its three layers.
+		for (int kind = 0; kind < 3; kind++) {
+			int[] list = kind == 0 ? opaqueDraws : kind == 1 ? draws : mippedDraws;
+			int listSize = kind == 0 ? opaqueDrawsSize : kind == 1 ? drawsSize : mippedDrawsSize;
 			if (listSize == 0) {
 				continue;
 			}
 			boolean solid = kind == 0;
-			// The mod's own shader draws either kind: what it discards is a uniform.
+			boolean mipped = kind == 2;
+			// The mod's own shader draws any kind: what it discards is a uniform.
 			ShaderInstance shader = legacyShader;
 			boolean shaderPack = false;
 			//? iris {
@@ -4150,7 +4245,8 @@ public final class GpuFoliageRenderer {
 			// its chunks with shaders of its own, which a resource pack's core shaders never reach, so the mod keeps to its
 			// own shader there rather than following a pack the terrain does not.
 			if (!shaderPack && legacyShader != null && !SodiumBridge.drawsChunks()) {
-				ShaderInstance terrain = LegacyTerrainShader.get(FOLIAGE_FORMAT, INTERACTION_BINDING, solid);
+				ShaderInstance terrain = LegacyTerrainShader.get(FOLIAGE_FORMAT, INTERACTION_BINDING,
+						solid ? LegacyTerrainShader.SOLID : mipped ? LegacyTerrainShader.CUTOUT_MIPPED : LegacyTerrainShader.CUTOUT);
 				if (terrain != null) {
 					shader = terrain;
 				}
@@ -4164,13 +4260,13 @@ public final class GpuFoliageRenderer {
 				GpuFoliageInteraction.uploadLegacy(camera, INTERACTION_BINDING);
 				uploaded = true;
 			}
-			drawLegacyRuns(minecraft, camera, drawn, shader, solid, modelView, projection, list, listSize);
+			drawLegacyRuns(minecraft, camera, drawn, shader, solid, mipped, modelView, projection, list, listSize);
 		}
 	}
 
 	/^*
 	 * Draws the queued runs through VulkanMod's own pipelines, where it stands in for OpenGL call by call and the draw
-	 * below, which is OpenGL's, cannot be made: the same two kinds in the same order, each with its layer's render
+	 * below, which is OpenGL's, cannot be made: the same three kinds in the same order, each with its layer's render
 	 * state, which VulkanMod follows, and one pipeline for both, told what to discard. See VulkanLegacyDraw.
 	 ^/
 	private static void drawLegacyThroughVulkanMod(Minecraft minecraft, Vec3 camera, List<Region> drawn,
@@ -4201,19 +4297,23 @@ public final class GpuFoliageRenderer {
 		for (int i = 2; i < opaqueDrawsSize; i += 3) {
 			longestRun = Math.max(longestRun, opaqueDraws[i]);
 		}
-		for (int kind = 0; kind < 2; kind++) {
-			int[] list = kind == 0 ? opaqueDraws : draws;
-			int listSize = kind == 0 ? opaqueDrawsSize : drawsSize;
+		for (int i = 2; i < mippedDrawsSize; i += 3) {
+			longestRun = Math.max(longestRun, mippedDraws[i]);
+		}
+		for (int kind = 0; kind < 3; kind++) {
+			int[] list = kind == 0 ? opaqueDraws : kind == 1 ? draws : mippedDraws;
+			int listSize = kind == 0 ? opaqueDrawsSize : kind == 1 ? drawsSize : mippedDrawsSize;
 			if (listSize == 0) {
 				continue;
 			}
 			boolean solid = kind == 0;
-			RenderType renderType = solid ? RenderType.solid() : RenderType.cutout();
+			boolean mipped = kind == 2;
+			RenderType renderType = legacyLayer(solid, mipped);
 			if (!shadowMap) {
 				renderType.setupRenderState();
 			}
-			// What vanilla's cutout layer discards below, or nothing.
-			VulkanLegacyDraw.cutout(solid ? 0.0F : 0.1F);
+			// What vanilla's layer discards below, or nothing.
+			VulkanLegacyDraw.cutout(legacyCutout(solid, mipped));
 			int boundRegion = -1;
 			for (int i = 0; i < listSize; i += 3) {
 				int regionIndex = list[i];
@@ -4242,13 +4342,13 @@ public final class GpuFoliageRenderer {
 	 * and a region is drawn in runs of visible sections, so each run is drawn from where it starts in the buffer.
 	 ^/
 	private static void drawLegacyRuns(Minecraft minecraft, Vec3 camera, List<Region> drawn, ShaderInstance shader,
-			boolean solid, Matrix4f modelView, Matrix4f projection, int[] list, int listSize) {
+			boolean solid, boolean mipped, Matrix4f modelView, Matrix4f projection, int[] list, int listSize) {
 		//? iris {
 		if (meshedForShaderPack) {
 			IrisCompat.setTerrainPhase(solid);
 		}
 		//?}
-		RenderType renderType = solid ? RenderType.solid() : RenderType.cutout();
+		RenderType renderType = legacyLayer(solid, mipped);
 		renderType.setupRenderState();
 		ShaderInstance program = shader;
 		RenderSystem.setShader(() -> program);
@@ -4306,8 +4406,8 @@ public final class GpuFoliageRenderer {
 				(float) (cameraBlock.getZ() - camera.z));
 		Vector4f weather = weather();
 		shader.safeGetUniform("Weather").set(weather.x, weather.y, weather.z, weather.w);
-		// What the mod's own fragment shader discards below: vanilla's cutout layer's 0.1, or nothing.
-		shader.safeGetUniform("AlphaCutout").set(solid ? 0.0F : 0.1F);
+		// What the mod's own fragment shader discards below: what vanilla's layer does, or nothing.
+		shader.safeGetUniform("AlphaCutout").set(legacyCutout(solid, mipped));
 		// The same values under the names sway.glsl reads them by, for the shader built from the cutout shaders.
 		shader.safeGetUniform("mc2_SwayIntensity").set(swayIntensity());
 		shader.safeGetUniform("mc2_CalmSway").set(calmSway());
@@ -4926,6 +5026,20 @@ public final class GpuFoliageRenderer {
 			draws[drawsSize++] = regionIndex;
 			draws[drawsSize++] = firstVertex;
 			draws[drawsSize++] = piece;
+			firstVertex += piece;
+			vertexCount -= piece;
+		}
+	}
+
+	private static void addMippedDraw(int regionIndex, int firstVertex, int vertexCount) {
+		while (vertexCount > 0) {
+			int piece = Math.min(vertexCount, MOST_VERTICES_A_DRAW);
+			if (mippedDrawsSize + 3 > mippedDraws.length) {
+				mippedDraws = Arrays.copyOf(mippedDraws, mippedDraws.length * 2);
+			}
+			mippedDraws[mippedDrawsSize++] = regionIndex;
+			mippedDraws[mippedDrawsSize++] = firstVertex;
+			mippedDraws[mippedDrawsSize++] = piece;
 			firstVertex += piece;
 			vertexCount -= piece;
 		}
@@ -5879,10 +5993,20 @@ public final class GpuFoliageRenderer {
 		// compiler does (ModelBlockRenderer.forceOpaque): every LeavesBlock. Their faces against one another are hidden by
 		// the culling renderer as the chunk mesh's are, since LeavesBlock hides them while its leaves are not cut out.
 		boolean opaqueLeaves = WavingWhitelist.opaqueLeaves();
+		// Three walks, one per kind, so each is one stretch of the section: the cut out blocks, the cut out ones vanilla
+		// draws with mipmaps before 1.21.11 (walked only where the first walk met one), then the leaves drawn solid.
+		int plainVertices = 0;
 		int cutoutVertices = 0;
+		boolean sawMipped = false;
 		boolean glows = false;
-		for (int walk = 0; walk < 2; walk++) {
+		for (int walk = 0; walk < 3; walk++) {
 			if (walk == 1) {
+				plainVertices = weightScratch.position() / WEIGHT_BYTES;
+				if (!sawMipped) {
+					continue;
+				}
+			}
+			if (walk == 2) {
 				cutoutVertices = weightScratch.position() / WEIGHT_BYTES;
 				if (!opaqueLeaves) {
 					break;
@@ -5909,7 +6033,15 @@ public final class GpuFoliageRenderer {
 							raised = SnowRealMagicCompat.liftOf(plant);
 							inSnow = true;
 						}
-						if (opaqueLeaves && (state.getBlock() instanceof LeavesBlock) != (walk == 1)) {
+						int kind = opaqueLeaves && state.getBlock() instanceof LeavesBlock ? 2 : 0;
+						//? <1.21.11 {
+						/*if (kind == 0 && mipped(state, GpuFoliageSplit.modelFor(state, models.getBlockModel(state)), random,
+								pos)) {
+							kind = 1;
+							sawMipped = true;
+						}
+						*///?}
+						if (kind != walk) {
 							continue;
 						}
 						glows = glows || givesOffLight(state);
@@ -6129,7 +6261,8 @@ public final class GpuFoliageRenderer {
 					data.put(vertex * stride + alphaOffset, (byte) 0xFF);
 				}
 			}
-			Section section = new Section(key, origin, data, vertexCount, vertexCount - cutoutVertices, stride);
+			Section section = new Section(key, origin, data, vertexCount, vertexCount - cutoutVertices,
+					cutoutVertices - plainVertices, stride);
 			section.animatedSprites = SECTION_SPRITES.isEmpty() ? null
 					: SECTION_SPRITES.toArray(new net.minecraft.client.renderer.texture.TextureAtlasSprite[0]);
 			section.sheltered = shelter != null;

@@ -38,9 +38,15 @@ import java.util.regex.Pattern;
  ^/
 final class LegacyTerrainShader {
 
-	/^* The layers followed, cutout then solid, and the name each one's program and its two sources are served under. ^/
-	private static final String[] LAYERS = {"rendertype_cutout", "rendertype_solid"};
-	private static final String[] NAMES = {"mc2_foliage_cutout", "mc2_foliage_solid"};
+	/^*
+	 * The layers followed -- cutout, solid, and cutout_mipped, which vanilla draws leaves in -- and the name each one's
+	 * program and its two sources are served under.
+	 ^/
+	private static final String[] LAYERS = {"rendertype_cutout", "rendertype_solid", "rendertype_cutout_mipped"};
+	private static final String[] NAMES = {"mc2_foliage_cutout", "mc2_foliage_solid", "mc2_foliage_cutout_mipped"};
+	static final int CUTOUT = 0;
+	static final int SOLID = 1;
+	static final int CUTOUT_MIPPED = 2;
 	private static final String CORE = "shaders/core/";
 
 	private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void\\s*)?\\)");
@@ -102,7 +108,7 @@ final class LegacyTerrainShader {
 
 	private static final ShaderInstance[] SHADERS = new ShaderInstance[LAYERS.length];
 	/^* Whether each shader is due to be built, as it is once after every resource reload. ^/
-	private static final boolean[] STALE = {true, true};
+	private static final boolean[] STALE = {true, true, true};
 
 	private LegacyTerrainShader() {
 	}
@@ -113,11 +119,11 @@ final class LegacyTerrainShader {
 	}
 
 	/^*
-	 * The shader to draw foliage with -- the solid layer's for leaves drawn solid, the cutout layer's otherwise -- or null
-	 * to keep to the mod's own. Render thread only.
+	 * The shader to draw foliage with in one of {@link #LAYERS} -- the solid layer's for leaves drawn solid, the
+	 * cutout_mipped layer's for what vanilla draws in it, the cutout layer's otherwise -- or null to keep to the mod's
+	 * own. Render thread only.
 	 ^/
-	static ShaderInstance get(VertexFormat format, int interactionBinding, boolean solid) {
-		int layer = solid ? 1 : 0;
+	static ShaderInstance get(VertexFormat format, int interactionBinding, int layer) {
 		if (STALE[layer]) {
 			STALE[layer] = false;
 			if (SHADERS[layer] != null) {
