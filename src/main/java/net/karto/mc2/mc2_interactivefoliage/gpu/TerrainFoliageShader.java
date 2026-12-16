@@ -58,6 +58,10 @@ import java.util.regex.Pattern;
  * compiler with their includes written out, since the game compiles only what it reads itself. The mod holds the
  * pipeline, and closes it when the shaders reload. The terrain's section comes from its ChunkSection block, whose
  * shader variant the mod draws; the other, for multidraw, reads it from vertex inputs instead.
+ * <p>
+ * From 26.4 the terrain's vertex shader has no inputs to point elsewhere: it pulls each vertex from a packed buffer,
+ * through {@code decodeVertex(TerrainVertexBuffer, ...)}. The mod hands it an overload of that function, taking the
+ * mod's vertices instead and swaying them, and the buffer's name is pointed at the overload; see {@link #splicePulled}.
  */
 final class TerrainFoliageShader {
 
@@ -73,6 +77,61 @@ final class TerrainFoliageShader {
 			"((?:layout\\s*\\([^)]*\\)\\s*)?)in\\s+vec3\\s+mc2_Position\\s*;");
 	/** What the new main needs from the terrain shader's own declarations. */
 	private static final String[] REQUIRED = {"ChunkPosition", "CameraBlockPos", "CameraOffset", "GameTime"};
+
+	//? >=26.4 {
+	/** The terrain's vertex as decoded from its packed buffer, which the overload hands back filled from the mod's. */
+	private static final Pattern VERTEX_DATA = Pattern.compile("\\bstruct\\s+VertexData\\s*\\{[^}]*\\}\\s*;");
+	/** The packed buffer, which the mod's pipeline does not hold. */
+	private static final Pattern VERTEX_BUFFER = Pattern.compile(
+			"\\buniform\\s+usamplerBuffer\\s+TerrainVertexBuffer\\s*;");
+	private static final Pattern DECODE_CALL = Pattern.compile("\\bdecodeVertex\\s*\\(\\s*TerrainVertexBuffer\\b");
+	/**
+	 * What goes in after VertexData: the mod's vertices, the blocks the sway reads, the sway, and an overload of
+	 * decodeVertex taking the place of the buffer -- an int, which the buffer's name is defined as -- that sways the
+	 * mod's vertex and hands it back as the terrain decodes its own: relative to the section, with its light as two
+	 * fractions of the light map. The light's own eight bits, as the mod's own shaders read it. Every field is set by
+	 * name, so a pack that adds fields of its own still compiles. The mod's inputs keep vanilla's names and the
+	 * locations of the format; nothing else is an input while the terrain's multidraw is not asked for.
+	 */
+	private static final String PULLED_ADDITIONS = """
+			layout(location = 0) in vec3 Position;
+			layout(location = 1) in vec4 Color;
+			layout(location = 2) in vec2 UV0;
+			layout(location = 3) in ivec2 UV2;
+			layout(location = 14) in float SwayCell;
+			layout(location = 15) in float SwayWeights;
+			#include <mc2_interactivefoliage:foliage_uniforms.glsl>
+			#include <mc2_interactivefoliage:sway.glsl>
+			vec3 mc2_Position;
+
+			VertexData decodeVertex(int mc2_noBuffer, ivec2 mc2_bufferOffsets, int mc2_vertexId) {
+			    vec3 mc2_sectionOffset = vec3(ChunkPosition - CameraBlockPos) + CameraOffset;
+			    mc2_Position = mc2_sway(Position + mc2_sectionOffset, mc2_sectionOffset, CameraBlockPos, CameraOffset,
+			            GameTime, SwayCell, SwayWeights) - mc2_sectionOffset;
+			    VertexData mc2_vertex;
+			    mc2_vertex.position = mc2_Position;
+			    mc2_vertex.color = Color;
+			    mc2_vertex.UV0 = UV0;
+			    mc2_vertex.UV2 = vec2(UV2 & 255) / 255.0;
+			    return mc2_vertex;
+			}
+			""";
+	/**
+	 * The strides the terrain's own decodeVertex is compiled with, which vanilla's pipelines define. It is never called
+	 * from the mod's pipeline, so any value compiles it.
+	 */
+	private static final String STRIDES = """
+			#ifndef PER_FACE_INCREMENT
+			#define PER_FACE_INCREMENT 1
+			#endif
+			#ifndef PER_BAKED_FACE_INCREMENT
+			#define PER_BAKED_FACE_INCREMENT 1
+			#endif
+			#ifndef PER_BAKED_FACE_VERTEX_INCREMENT
+			#define PER_BAKED_FACE_VERTEX_INCREMENT 1
+			#endif
+			""";
+	//?}
 
 	// The section's corner relative to the camera, as the terrain shader works it out, which SwayCell is measured from.
 	private static final String SWAYED_MAIN = """
@@ -208,7 +267,11 @@ final class TerrainFoliageShader {
 		Set<String> included = new HashSet<>();
 		String vertexSource = read(VERTEX_FILE);
 		String terrainVertex = vertexSource == null ? null : expand(vertexSource, VERTEX_FILE, included);
-		String spliced = terrainVertex == null ? null : splice(terrainVertex, ADDITIONS);
+		//? >=26.4 {
+		String spliced = terrainVertex == null ? null : splicePulled(terrainVertex);
+		//?} else {
+		/*String spliced = terrainVertex == null ? null : splice(terrainVertex, ADDITIONS);
+		*///?}
 		String vertex = spliced == null ? null
 				: GpuFoliageRenderer.withAtmosphereLight(expand(spliced, VERTEX_FILE, included), SWAYED_POSITION);
 		String fragmentSource = read(FRAGMENT_FILE);
@@ -267,6 +330,38 @@ final class TerrainFoliageShader {
 		return RenderSystem.getDevice().precompilePipeline(pipeline, SOURCE).isValid();
 	}
 	*///?}
+
+	//? >=26.4 {
+	/**
+	 * The 26.4 terrain vertex shader, written out whole, with the mod's vertices in place of its packed buffer; null if it
+	 * isn't shaped the way that needs.
+	 */
+	static String splicePulled(String terrain) {
+		for (String name : REQUIRED) {
+			if (!Pattern.compile("\\b" + name + "\\b").matcher(terrain).find()) {
+				return null;
+			}
+		}
+		Matcher version = VERSION.matcher(terrain);
+		Matcher vertexData = VERTEX_DATA.matcher(terrain);
+		if (!version.find() || !vertexData.find() || !VERTEX_BUFFER.matcher(terrain).find()
+				|| !DECODE_CALL.matcher(terrain).find()) {
+			return null;
+		}
+		String spliced = terrain.substring(0, vertexData.end()) + "\n" + PULLED_ADDITIONS
+				+ terrain.substring(vertexData.end());
+		spliced = VERTEX_BUFFER.matcher(spliced).replaceFirst("\n#define TerrainVertexBuffer 0\n");
+		Matcher head = VERSION.matcher(spliced);
+		head.find();
+		// After the version line and any extension lines that follow it, which have to come before anything else.
+		int at = head.end();
+		Matcher extension = Pattern.compile("\\G\\s*#extension[^\\n]*\\n").matcher(spliced);
+		while (extension.find(at)) {
+			at = extension.end();
+		}
+		return spliced.substring(0, at) + STRIDES + spliced.substring(at);
+	}
+	//?}
 
 	/** The terrain vertex shader with the mod's additions spliced in, or null if it isn't shaped the way that needs. */
 	static String splice(String terrain, String additions) {

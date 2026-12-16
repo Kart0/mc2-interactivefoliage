@@ -789,15 +789,38 @@ public final class GpuFoliageRenderer {
 	 * {@link TerrainFoliageShader}, which compiles it. Vanilla's terrain snippet is private, so what it holds is listed:
 	 * the section's block and the terrain's own, and no transform, which the terrain's shaders do not read.
 	 */
+	//? >=26.4 {
+	/**
+	 * The terrain's own block, alone: vanilla's bind group for it from 26.4 also holds the packed vertex buffer the
+	 * terrain is drawn from, which the mod's vertices take the place of.
+	 * Declared before the pipelines, which are built as the class starts.
+	 */
+	private static final BindGroupLayout TERRAIN_UNIFORM = BindGroupLayout.builder()
+			.withUniform("TerrainUniform", UniformType.UNIFORM_BUFFER)
+			.build();
+	//?}
 	private static final RenderPipeline TERRAIN_PIPELINE = terrainPipeline("pipeline/foliage_terrain", true,
 			GpuFormat.RGBA8_UNORM);
 	/** The same, keeping every pixel, as vanilla's solid terrain: for leaves drawn as the game's Fast leaves are. */
 	private static final RenderPipeline TERRAIN_OPAQUE_PIPELINE = terrainPipeline("pipeline/foliage_terrain_opaque", false,
 			GpuFormat.RGBA8_UNORM);
+	//? >=26.4 {
+	/** The pipelines with the terrain's shaders for each fog, as {@link #FOG_PIPELINES}. */
+	private static final RenderPipeline[] TERRAIN_FOG_PIPELINES = {TERRAIN_PIPELINE,
+			terrainPipeline("pipeline/foliage_terrain", true, GpuFormat.RGBA8_UNORM, FOG_IMPROVED),
+			terrainPipeline("pipeline/foliage_terrain", true, GpuFormat.RGBA8_UNORM, FOG_WITH_CLOUDS)};
+	private static final RenderPipeline[] TERRAIN_FOG_OPAQUE_PIPELINES = {TERRAIN_OPAQUE_PIPELINE,
+			terrainPipeline("pipeline/foliage_terrain_opaque", false, GpuFormat.RGBA8_UNORM, FOG_IMPROVED),
+			terrainPipeline("pipeline/foliage_terrain_opaque", false, GpuFormat.RGBA8_UNORM, FOG_WITH_CLOUDS)};
+	//?}
 
 	private static RenderPipeline terrainPipeline(String location, boolean cutout, GpuFormat format) {
+		return terrainPipeline(location, cutout, format, FOG_PLAIN);
+	}
+
+	private static RenderPipeline terrainPipeline(String location, boolean cutout, GpuFormat format, int fog) {
 		RenderPipeline.Builder builder = RenderPipeline.builder()
-				.withLocation(pipelineLocation(location, format))
+				.withLocation(pipelineLocation(location + fogSuffix(fog), format))
 				.withVertexShader(TerrainFoliageShader.VERTEX)
 				.withFragmentShader(TerrainFoliageShader.TERRAIN)
 				.withVertexBinding(0, FOLIAGE_FORMAT)
@@ -810,12 +833,17 @@ public final class GpuFoliageRenderer {
 				.withBindGroupLayout(BindGroupLayouts.SAMPLER2)
 				.withBindGroupLayout(BindGroupLayouts.PROJECTION)
 				.withBindGroupLayout(BindGroupLayouts.CHUNK_SECTION)
-				.withBindGroupLayout(BindGroupLayouts.TERRAIN_INFO)
+				//? >=26.4 {
+				.withBindGroupLayout(TERRAIN_UNIFORM)
+				//?} else {
+				/*.withBindGroupLayout(BindGroupLayouts.TERRAIN_INFO)
+				*///?}
 				.withBindGroupLayout(SWAY_SETTINGS)
 				.withBindGroupLayout(GpuFoliageInteraction.LAYOUT);
 		if (cutout) {
 			builder.withShaderDefine("ALPHA_CUTOUT", 0.5F);
 		}
+		withFog(builder, fog);
 		return builder.build();
 	}
 	//?}
@@ -1492,7 +1520,8 @@ public final class GpuFoliageRenderer {
 
 		GpuBuffer chunkSection() {
 			if (chunkSection == null) {
-				ByteBuffer data = MemoryUtil.memAlloc(DynamicGpuData.CHUNK_SECTION_UBO_SIZE);
+				// Zeroed: from 26.4 the block also holds where the section's packed vertices start, which the mod's never are.
+				ByteBuffer data = MemoryUtil.memCalloc(DynamicGpuData.CHUNK_SECTION_UBO_SIZE);
 				try {
 					Std140Builder.intoBuffer(data).putIVec3(origin.getX(), origin.getY(), origin.getZ()).putFloat(1.0F);
 					data.position(0);
@@ -3104,20 +3133,22 @@ public final class GpuFoliageRenderer {
 		//? >=26.4 {
 		// The pipelines for the improved fog, the mod's own or the copies of Sodium's, compiled here since nothing may be
 		// compiled inside the pass; which one is drawn is told there, by the textures vanilla hands it. Null where a variant
-		// is not wanted or did not compile, which leaves that fog to the plain pipeline. The terrain's copy is left as it is.
+		// is not wanted or did not compile, which leaves that fog to the plain pipeline.
 		CompiledRenderPipeline[] fogPipelines = new CompiledRenderPipeline[] {pipeline, null, null};
 		CompiledRenderPipeline[] fogOpaquePipelines = new CompiledRenderPipeline[] {opaquePipeline, null, null};
-		boolean ownFog = !sodiumShaders && level.own() == PIPELINE;
+		boolean terrainFog = terrainShaders && level.terrain() == TERRAIN_PIPELINE;
 		boolean sodiumFog = sodiumShaders && level.sodium() == SODIUM_PIPELINE;
-		if (!shaderPack && !terrainShaders && (ownFog || sodiumFog) && minecraft.options.improvedFog().get()) {
+		boolean ownFog = !sodiumShaders && !terrainShaders && level.own() == PIPELINE;
+		if (!shaderPack && (terrainFog || sodiumFog || ownFog) && minecraft.options.improvedFog().get()) {
 			for (int fog = FOG_IMPROVED; fog <= FOG_WITH_CLOUDS; fog++) {
-				fogPipelines[fog] = sodiumFog ? SodiumFoliageShader.compiled(SODIUM_FOG_PIPELINES[fog], true)
+				fogPipelines[fog] = terrainFog ? TerrainFoliageShader.compiled(TERRAIN_FOG_PIPELINES[fog])
+						: sodiumFog ? SodiumFoliageShader.compiled(SODIUM_FOG_PIPELINES[fog], true)
 						: compiledPipeline(FOG_PIPELINES[fog]);
 				if (solid == null) {
 					fogOpaquePipelines[fog] = fogPipelines[fog];
 				} else {
-					fogOpaquePipelines[fog] = sodiumFog
-							? SodiumFoliageShader.compiled(SODIUM_FOG_OPAQUE_PIPELINES[fog], false)
+					fogOpaquePipelines[fog] = terrainFog ? TerrainFoliageShader.compiled(TERRAIN_FOG_OPAQUE_PIPELINES[fog])
+							: sodiumFog ? SodiumFoliageShader.compiled(SODIUM_FOG_OPAQUE_PIPELINES[fog], false)
 							: compiledPipeline(FOG_OPAQUE_PIPELINES[fog]);
 				}
 			}
