@@ -146,7 +146,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5884,
+     "lines": 5937,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -171,7 +171,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5884,
+     "lines": 5937,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -192,12 +192,12 @@
    "details": [
     "draw(LevelRenderState) from the loader's opaque-terrain event; submitDraws writes the region transforms and draws.",
     "From 26.2 depth is reversed, and uniforms are bind group layouts.",
-    "MC2 - Vanilla Bloom (mod id mc2_vbloom, Fabric 1.21.11 for now; was mc2_ubloom before its release): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Bloom's Predicate<BlockState> from Fabric's ObjectShare under mc2_vbloom:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips (ForeignDrawCapture.NOT_GLOWING_SUFFIX). Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. A changed mod id fails silently: the split just never turns on. Tested with 1.0.0 on 2026-12-06."
+    "MC2 - Vanilla Atmosphere (mod id mc2_vatmosphere, Fabric 1.21.11 for now; was MC2 - Vanilla Bloom, mc2_vbloom, and mc2_ubloom before, all unreleased): it copies every pass drawn with the block atlas onto its emission buffer. With it installed and no shader pack, sections holding a plant that gives off light (Section.glows, set while meshing: light level, or Atmosphere's Predicate<BlockState> from Fabric's ObjectShare under mc2_vatmosphere:glowing_block, which covers _e textures and light_emission) are drawn in a second pass, \"MC2 foliage, glowing\", and the rest in \"MC2 foliage, not glowing\", which Bloom skips (ForeignDrawCapture.NOT_GLOWING_SUFFIX). Without it, under a pack, or on 26.3 nothing is split. NeoForge: light level only until Bloom has another channel there. A changed mod id fails silently: the split just never turns on. Tested with 1.0.0 on 2026-12-06."
    ],
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5884,
+     "lines": 5937,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -232,7 +232,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5884,
+     "lines": 5937,
      "guard": "//? >=1.20.1 {"
     },
     "mixin/LevelPassMixin.java": {
@@ -258,7 +258,7 @@
    "fileInfo": {
     "gpu/GpuFoliageRenderer.java": {
      "kind": "java",
-     "lines": 5884,
+     "lines": 5937,
      "guard": "//? >=1.20.1 {"
     }
    }
@@ -873,7 +873,7 @@
    "fileInfo": {
     "gpu/TerrainFoliageShader.java": {
      "kind": "java",
-     "lines": 276,
+     "lines": 279,
      "guard": "//? >=1.21.11 {"
     }
    }
@@ -994,7 +994,7 @@
    "fileInfo": {
     "gpu/SodiumFoliageShader.java": {
      "kind": "java",
-     "lines": 734,
+     "lines": 735,
      "guard": "//? >=1.21.11 {"
     },
     "gpu/PolytoneSodiumInputs.java": {
@@ -1033,8 +1033,8 @@
    "fileInfo": {}
   },
   {
-   "id": "vanilla-bloom",
-   "label": "MC2 - Vanilla Bloom",
+   "id": "vanilla-atmosphere",
+   "label": "MC2 - Vanilla Atmosphere",
    "group": "external",
    "kind": "mod",
    "loaders": [
@@ -1044,7 +1044,7 @@
     ">=1.21.11",
     "<26.1.2"
    ],
-   "summary": "The user's own bloom mod (mc2_vbloom): a glow only around what gives off light. Copies other mods' block-atlas render passes onto its emission buffer, except those whose label ends in \", not glowing\", and shares a Predicate<BlockState> \"does it glow\" through Fabric's ObjectShare. Steps aside under a shader pack.",
+   "summary": "The user's own bloom and coloured-light mod (mc2_vatmosphere, formerly Vanilla Bloom): a glow only around what gives off light, and block light tinted by the lights around. Copies other mods' block-atlas render passes onto its emission buffer, except those whose label ends in \", not glowing\". Shares through Fabric's ObjectShare a Predicate<BlockState> \"does it glow\" (glowing_block) and two shader rewrites for its coloured light: colored_light_sodium_vertex (UnaryOperator, Sodium's vertex shader by Sodium's names) and colored_light_vanilla_vertex (BiFunction, core/terrain and the vertex's camera-relative position). GpuFoliageRenderer.withAtmosphereLight hands them the foliage's copies -- SodiumFoliageShader's after Polytone's two patches (adapt leaves u_RegionOffset in the text, pointed at mc2_ModelOffset by a define), TerrainFoliageShader's spliced shader with mc2_Position + the section offset -- and Atmosphere fills the uniforms itself, its volume on texture unit 11. Steps aside under a shader pack.",
    "fileInfo": {}
   },
   {
@@ -1999,8 +1999,18 @@
   },
   {
    "source": "draw-pass",
-   "target": "vanilla-bloom",
+   "target": "vanilla-atmosphere",
    "label": "splits its glowing sections for"
+  },
+  {
+   "source": "sodium-shader",
+   "target": "vanilla-atmosphere",
+   "label": "hands its copy to the coloured light of"
+  },
+  {
+   "source": "terrain-shader",
+   "target": "vanilla-atmosphere",
+   "label": "hands its copy to the coloured light of"
   },
   {
    "source": "renderer",
@@ -2994,7 +3004,7 @@
   },
   "gpu/GpuFoliageRenderer.java": {
    "kind": "java",
-   "lines": 5884,
+   "lines": 5937,
    "guard": "//? >=1.20.1 {"
   },
   "gpu/GpuFoliageSplit.java": {
@@ -3054,7 +3064,7 @@
   },
   "gpu/SodiumFoliageShader.java": {
    "kind": "java",
-   "lines": 734,
+   "lines": 735,
    "guard": "//? >=1.21.11 {"
   },
   "gpu/SubLevelFoliageShader.java": {
@@ -3064,7 +3074,7 @@
   },
   "gpu/TerrainFoliageShader.java": {
    "kind": "java",
-   "lines": 276,
+   "lines": 279,
    "guard": "//? >=1.21.11 {"
   },
   "gpu/TerrainSlabsCompat.java": {

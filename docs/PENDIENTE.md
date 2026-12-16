@@ -14,8 +14,8 @@ stays at 0.19.2 and the Fabric API floors as in 2.1.1; local bumps for test mods
 ## Next, in order (the large update, read against every source 2026-12-06)
 
 1. **The ecosystem changes that break us**:
-   - The bloom mod's id is now `mc2_vbloom` (was `mc2_ubloom`): read its sources jar, follow the id and the channel
-     it answers "does this block glow" through.
+   - The bloom mod is now MC2 - Vanilla Atmosphere, id `mc2_vatmosphere` (was `mc2_vbloom`, `mc2_ubloom` before):
+     its glowing-block and coloured-light keys moved with it (2026-12-15).
    - Real-time shadows left Polytone (gone from every version but 1.21.11) for the Polytone Shadows addon the user
      maintains: done for 26.2 (PolyShadowsCasterMixin, tested 2026-12-06 with 0.4.3), ready for 26.1.2 and 1.21.1;
      test each as the addon ships for it, and 26.3 once it exists there (the renderer draws otherwise on 26.3).

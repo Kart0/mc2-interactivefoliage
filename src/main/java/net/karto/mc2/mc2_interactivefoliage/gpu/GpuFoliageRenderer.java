@@ -956,15 +956,16 @@ public final class GpuFoliageRenderer {
 	private static boolean collectedSplit;
 
 	/**
-	 * MC2 - Vanilla Bloom (mod id mc2_vbloom) gives off a glow around what gives off light, and copies every draw another
-	 * mod makes with the block atlas onto its emission buffer: with the foliage, every blade of grass near the player, for
-	 * the odd plant that glows. With Bloom installed, the sections holding a plant that gives off light (a firefly bush)
-	 * are drawn in a render pass of their own, under this label, and the rest under {@link #PLAIN_PASS_LABEL}: Bloom
-	 * copies no pass whose label ends in ", not glowing". Drawn the same either way; without Bloom nothing is split.
+	 * MC2 - Vanilla Atmosphere (mod id mc2_vatmosphere) gives off a glow around what gives off light, and copies every
+	 * draw another mod makes with the block atlas onto its emission buffer: with the foliage, every blade of grass near
+	 * the player, for the odd plant that glows. With Atmosphere installed, the sections holding a plant that gives off
+	 * light (a firefly bush) are drawn in a render pass of their own, under this label, and the rest under
+	 * {@link #PLAIN_PASS_LABEL}: Atmosphere copies no pass whose label ends in ", not glowing". Drawn the same either
+	 * way; without Atmosphere nothing is split.
 	 */
 	public static final String GLOW_PASS_LABEL = "MC2 foliage, glowing";
 	public static final String PLAIN_PASS_LABEL = "MC2 foliage, not glowing";
-	private static final boolean BLOOM = ModTemplate.xplat().isModLoaded("mc2_vbloom");
+	private static final boolean ATMOSPHERE = ModTemplate.xplat().isModLoaded("mc2_vatmosphere");
 	/** Regions with at least one draw this frame, in the order their draws were queued. */
 	private static final List<Region> DRAWN = new ArrayList<>();
 
@@ -2438,8 +2439,8 @@ public final class GpuFoliageRenderer {
 		}
 		//? >=1.21.11 && <26.3 {
 		/*// Drawn in a render pass of the mod's own: the glowing sections can have one of their own; see GLOW_PASS_LABEL.
-		// Under a shader pack Bloom stays out of the way.
-		splitGlow = BLOOM && !meshedForShaderPack;
+		// Under a shader pack Atmosphere stays out of the way.
+		splitGlow = ATMOSPHERE && !meshedForShaderPack;
 		*///?}
 		boolean anything = collectDraws(frustum, SodiumBridge.renderer());
 		splitGlow = false;
@@ -3377,7 +3378,7 @@ public final class GpuFoliageRenderer {
 		GpuTextureView depth = shadowDepth != null ? shadowDepth : target.getDepthTextureView();
 
 		Runnable draw = () -> {
-		// With Bloom, the sections giving off light go in a second pass of their own; see GLOW_PASS_LABEL.
+		// With Atmosphere, the sections giving off light go in a second pass of their own; see GLOW_PASS_LABEL.
 		boolean split = collectedSplit;
 		for (int passNumber = 0; passNumber < 2; passNumber++) {
 			boolean glowPass = passNumber == 1;
@@ -4651,84 +4652,86 @@ public final class GpuFoliageRenderer {
 	}
 
 	/**
-	 * Whether a block glows as Bloom sees it: by its light level, or, asked of Bloom, by a texture a resource pack marks
-	 * as glowing (_e) or a model's light_emission. Bloom answers through Fabric's object share, so neither mod needs the
-	 * other; see {@link #GLOW_PASS_LABEL}.
+	 * Whether a block glows as Atmosphere sees it: by its light level, or, asked of Atmosphere, by a texture a resource
+	 * pack marks as glowing (_e) or a model's light_emission. Atmosphere answers through Fabric's object share, so
+	 * neither mod needs the other; see {@link #GLOW_PASS_LABEL}.
 	 */
 	private static boolean givesOffLight(BlockState state) {
 		if (state.getLightEmission() > 0) {
 			return true;
 		}
 		//? fabric {
-		if (!BLOOM) {
+		if (!ATMOSPHERE) {
 			return false;
 		}
-		if (!bloomAsked) {
-			bloomAsked = true;
-			Object shared = net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare().get(BLOOM_GLOWING_BLOCK);
+		if (!atmosphereAsked) {
+			atmosphereAsked = true;
+			Object shared = net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare().get(ATMOSPHERE_GLOWING_BLOCK);
 			if (shared instanceof java.util.function.Predicate<?> predicate) {
 				@SuppressWarnings("unchecked")
 				java.util.function.Predicate<BlockState> glowing = (java.util.function.Predicate<BlockState>) predicate;
-				bloomGlowing = glowing;
+				atmosphereGlowing = glowing;
 			}
 		}
-		return bloomGlowing != null && bloomGlowing.test(state);
+		return atmosphereGlowing != null && atmosphereGlowing.test(state);
 		//?} else {
 		/*return false;
 		*///?}
 	}
 
-	/** The key Bloom shares its "does this block glow" answer under. */
-	private static final String BLOOM_GLOWING_BLOCK = "mc2_vbloom:glowing_block";
-	private static boolean bloomAsked;
-	private static java.util.function.Predicate<BlockState> bloomGlowing;
+	/** The key Atmosphere shares its "does this block glow" answer under. */
+	private static final String ATMOSPHERE_GLOWING_BLOCK = "mc2_vatmosphere:glowing_block";
+	private static boolean atmosphereAsked;
+	private static java.util.function.Predicate<BlockState> atmosphereGlowing;
 
 	/**
-	 * Bloom's coloured light: block light tinted by the lights around, the torch's orange, the soul torch's blue. Bloom
-	 * rewrites the terrain's vertex shaders for it as they load, which the renderer's own copies never go through, so it
-	 * shares the rewriting through Fabric's object share, under these keys, and the copies are handed to it once built,
-	 * after Polytone's. The rewritten shader works the tint out where the vertex ends up, swayed, and Bloom hands every
-	 * program that has it the light's data itself. Without Bloom, or where it cannot read the shader, the copy is left
-	 * as it was and keeps the game's light.
+	 * Atmosphere's coloured light: block light tinted by the lights around, the torch's orange, the soul torch's blue.
+	 * Atmosphere rewrites the terrain's vertex shaders for it as they load, which the renderer's own copies never go
+	 * through, so it shares the rewriting through Fabric's object share, under these keys, and the copies are handed to
+	 * it once built, after Polytone's. The rewritten shader works the tint out where the vertex ends up, swayed, and
+	 * Atmosphere hands every program that has it the light's data itself. Without Atmosphere, or where it cannot read
+	 * the shader, the copy is left as it was and keeps the game's light.
 	 */
-	private static final String BLOOM_SODIUM_LIGHT = "mc2_vbloom:colored_light_sodium_vertex";
-	private static final String BLOOM_VANILLA_LIGHT = "mc2_vbloom:colored_light_vanilla_vertex";
-	private static boolean bloomLightAsked;
-	private static java.util.function.UnaryOperator<String> bloomSodiumLight;
-	private static java.util.function.BiFunction<String, String, String> bloomVanillaLight;
+	private static final String ATMOSPHERE_SODIUM_LIGHT = "mc2_vatmosphere:colored_light_sodium_vertex";
+	private static final String ATMOSPHERE_VANILLA_LIGHT = "mc2_vatmosphere:colored_light_vanilla_vertex";
+	private static boolean atmosphereLightAsked;
+	private static java.util.function.UnaryOperator<String> atmosphereSodiumLight;
+	private static java.util.function.BiFunction<String, String, String> atmosphereVanillaLight;
 
 	/**
-	 * The copy of Sodium's chunk vertex shader with Bloom's coloured light in it, or as it was. Read by Sodium's names: the
-	 * region's offset is still named so, pointed at the renderer's by a define, so the tint is read where the vertex is.
+	 * The copy of Sodium's chunk vertex shader with Atmosphere's coloured light in it, or as it was. Read by Sodium's
+	 * names: the region's offset is still named so, pointed at the renderer's by a define, so the tint is read where
+	 * the vertex is.
 	 */
-	static String withBloomLight(String sodiumVertex) {
-		askBloomLight();
-		return sodiumVertex != null && bloomSodiumLight != null ? bloomSodiumLight.apply(sodiumVertex) : sodiumVertex;
+	static String withAtmosphereLight(String sodiumVertex) {
+		askAtmosphereLight();
+		return sodiumVertex != null && atmosphereSodiumLight != null
+				? atmosphereSodiumLight.apply(sodiumVertex) : sodiumVertex;
 	}
 
-	/** The spliced terrain vertex shader with Bloom's coloured light in it, read at the given position, or as it was. */
-	static String withBloomLight(String terrainVertex, String swayedPosition) {
-		askBloomLight();
-		return terrainVertex != null && bloomVanillaLight != null
-				? bloomVanillaLight.apply(terrainVertex, swayedPosition) : terrainVertex;
+	/** The spliced terrain vertex shader with Atmosphere's coloured light in it, read where given, or as it was. */
+	static String withAtmosphereLight(String terrainVertex, String swayedPosition) {
+		askAtmosphereLight();
+		return terrainVertex != null && atmosphereVanillaLight != null
+				? atmosphereVanillaLight.apply(terrainVertex, swayedPosition) : terrainVertex;
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void askBloomLight() {
-		if (bloomLightAsked) {
+	private static void askAtmosphereLight() {
+		if (atmosphereLightAsked) {
 			return;
 		}
-		bloomLightAsked = true;
+		atmosphereLightAsked = true;
 		//? fabric {
-		if (!BLOOM) {
+		if (!ATMOSPHERE) {
 			return;
 		}
 		net.fabricmc.loader.api.ObjectShare share = net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare();
-		if (share.get(BLOOM_SODIUM_LIGHT) instanceof java.util.function.UnaryOperator<?> sodium) {
-			bloomSodiumLight = (java.util.function.UnaryOperator<String>) sodium;
+		if (share.get(ATMOSPHERE_SODIUM_LIGHT) instanceof java.util.function.UnaryOperator<?> sodium) {
+			atmosphereSodiumLight = (java.util.function.UnaryOperator<String>) sodium;
 		}
-		if (share.get(BLOOM_VANILLA_LIGHT) instanceof java.util.function.BiFunction<?, ?, ?> vanilla) {
-			bloomVanillaLight = (java.util.function.BiFunction<String, String, String>) vanilla;
+		if (share.get(ATMOSPHERE_VANILLA_LIGHT) instanceof java.util.function.BiFunction<?, ?, ?> vanilla) {
+			atmosphereVanillaLight = (java.util.function.BiFunction<String, String, String>) vanilla;
 		}
 		//?}
 	}

@@ -331,9 +331,9 @@ final class SodiumFoliageShader {
 		if (!cutout && !id.equals(SHADER_OPAQUE)) {
 			return Minecraft.getInstance().getShaderManager().getShader(id, type);
 		}
-		// Polytone's coloured light first, then Bloom's, stacked as on the chunks.
+		// Polytone's coloured light first, then Atmosphere's, stacked as on the chunks.
 		String built = type == ShaderType.VERTEX
-				? GpuFoliageRenderer.withBloomLight(PolytoneColoredLight.tintSodiumVertex(vertex(cutout),
+				? GpuFoliageRenderer.withAtmosphereLight(PolytoneColoredLight.tintSodiumVertex(vertex(cutout),
 						Minecraft.getInstance().getShaderManager().getShader(TerrainFoliageShader.TERRAIN, ShaderType.VERTEX),
 						GLOBALS_BLOCK))
 				: fragment(cutout);
@@ -450,7 +450,7 @@ final class SodiumFoliageShader {
 			return COMPILED.get(pipeline);
 		}
 		CompiledRenderPipeline compiled = null;
-		String vertex = GpuFoliageRenderer.withBloomLight(vertex(cutout));
+		String vertex = GpuFoliageRenderer.withAtmosphereLight(vertex(cutout));
 		String fragment = fragment(cutout);
 		if (vertex == null || fragment == null) {
 			ModTemplate.LOGGER.warn("Sodium's chunk shaders in use can't be read by the GPU foliage renderer; foliage near "
