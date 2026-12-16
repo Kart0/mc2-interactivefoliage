@@ -57,12 +57,9 @@ public final class FabricFoliageHooks {
 		// On 26.3 the opaque world is drawn inside one render pass vanilla opens, in which nothing may be written, so the
 		// foliage is prepared as the level's extraction ends, before anything is drawn, and LevelPassMixin draws it into
 		// that pass.
-		//? >=26.4 {
-		// Not yet on 26.4: the renderer is being brought in a step at a time, and until it draws the chunk mesh keeps every
-		// plant, which Sway moves on its own.
-		//?} elif >=26.3 {
-		/*LevelExtractionEvents.END_EXTRACTION.register(context -> GpuFoliageRenderer.draw(context.levelState()));
-		*///?} elif >=26.1.2 {
+		//? >=26.3 {
+		LevelExtractionEvents.END_EXTRACTION.register(context -> GpuFoliageRenderer.draw(context.levelState()));
+		//?} elif >=26.1.2 {
 		/*LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(context -> GpuFoliageRenderer.draw(context.levelState()));
 		*///?} elif >=1.21.11 {
 		/*// There is no event named for the moment the opaque terrain is done before 26.1.2; the one before the entities
