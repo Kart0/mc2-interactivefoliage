@@ -1591,6 +1591,11 @@ public final class GpuFoliageRenderer {
 		private int freeLength;
 
 		private float anchorY;
+		/**
+		 * How far the block's own model has already moved its quads down, as Terrain Slabs' NeoForge model does: a quad's
+		 * height within its block is measured from where the block's geometry would start without it.
+		 */
+		private float meshDrop;
 		/** The anchor block, where Sway keeps the force for the whole plant. */
 		private int cellX;
 		private int cellY;
@@ -5840,7 +5845,7 @@ public final class GpuFoliageRenderer {
 					anchor.cellY - regionOrigin.getY(),
 					anchor.cellZ - regionOrigin.getZ());
 			for (int vertex = 0; vertex < 4; vertex++) {
-				float localY = quad.position(vertex).y();
+				float localY = quad.position(vertex).y() - anchor.meshDrop;
 				float worldY = regionOrigin.getY() + y + localY;
 				weightScratch.putFloat(cell);
 				float worldX = regionOrigin.getX() + x + quad.position(vertex).x();
@@ -5977,8 +5982,10 @@ public final class GpuFoliageRenderer {
 						}
 						// Another mod may draw the plant lower than its block, as the chunk mesh shows it.
 						//? neoforge && >=26.1.2 {
-						/*float lift = TerrainSlabsCompat.meshOffsetY(level, pos, state,
-								GpuFoliageSplit.modelFor(state, models.get(state))) + raised;
+						/*float drop = TerrainSlabsCompat.offsetY(level, pos, state);
+						anchor.meshDrop = drop - TerrainSlabsCompat.meshOffsetY(level, pos, state,
+								GpuFoliageSplit.modelFor(state, models.get(state)));
+						float lift = drop - anchor.meshDrop + raised;
 						*///?} else {
 						float lift = TerrainSlabsCompat.offsetY(level, pos, state) + raised;
 						//?}
