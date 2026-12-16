@@ -185,14 +185,18 @@ public final class SodiumBridge {
 
 	/**
 	 * What Sodium discards below in the layer vanilla draws leaves in with mipmaps, so the renderer's leaves are cut the
-	 * way the chunks around them are: vanilla's 0.5 on Sodium 0.5 and Embeddium, 0.1 on newer Sodium, which lowered it so
-	 * leaves seen from afar keep their mipmapped pixels. Read from the cutoff table in Sodium's own shader, half if it
-	 * cannot be.
+	 * way the chunks around them are, which is not vanilla's half on every version: Sodium 0.5 and Embeddium give that
+	 * layer their tenth, and Sodium 0.8 on 1.21.1 gives it a half its shader holds at a tenth. So it is read as Sodium
+	 * reads it: the cutoff its cutout_mipped material names, looked up in the cutoff table of its own shader. Half if
+	 * either cannot be read.
 	 */
 	static float mippedCutout() {
 		if (Float.isNaN(mippedCutout)) {
 			mippedCutout = 0.5F;
 			try {
+				Object material = Class.forName(SODIUM + "render.chunk.terrain.material.DefaultMaterials")
+						.getField("CUTOUT_MIPPED").get(null);
+				int cutoff = ((Enum<?>) material.getClass().getField("alphaCutoff").get(material)).ordinal();
 				Class<?> renderer = Class.forName(RENDERER);
 				try (java.io.InputStream in = renderer.getResourceAsStream("/assets/sodium/shaders/include/chunk_material.glsl")) {
 					if (in != null) {
@@ -200,10 +204,10 @@ public final class SodiumBridge {
 						java.util.regex.Matcher table = java.util.regex.Pattern
 								.compile("ALPHA_CUTOFF\\s*=\\s*float\\s*\\[\\s*\\d+\\s*]\\s*\\(([^)]*)\\)").matcher(source);
 						if (table.find()) {
-							// In the order of Sodium's cutoffs: none, a tenth, half (what the mipmapped layer asks), all.
+							// The table is in the order of Sodium's cutoff parameters, which the material's indexes.
 							String[] values = table.group(1).split(",");
-							if (values.length > 2) {
-								mippedCutout = Float.parseFloat(values[2].trim());
+							if (cutoff < values.length) {
+								mippedCutout = Float.parseFloat(values[cutoff].trim());
 							}
 						}
 					}
